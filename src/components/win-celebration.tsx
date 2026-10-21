@@ -11,6 +11,7 @@ import Animated, {
   Easing,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withSequence,
@@ -149,6 +150,10 @@ export function WinCelebration({
 }) {
   const { t } = useI18n();
   const fade = useSharedValue(0);
+  // Reduce Motion: la lluvia de confeti es exactamente el tipo de movimiento
+  // decorativo a pantalla completa que pide desactivar la guía de Apple. El
+  // mensaje, los puntos y el fundido de entrada se mantienen.
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (visible) {
@@ -176,7 +181,7 @@ export function WinCelebration({
         }}
         style={{ alignItems: "center", backgroundColor: "rgba(3,8,5,.78)", flex: 1, justifyContent: "center" }}
       >
-        <ConfettiLayer active={visible} />
+        <ConfettiLayer active={visible && !reduceMotion} />
         <View style={{ alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.xl }}>
           <Text style={{ ...broadcast.jersey, color: "#FFD76A", fontSize: 13, letterSpacing: 2 }}>
             {t("matches.win.eyebrow")}

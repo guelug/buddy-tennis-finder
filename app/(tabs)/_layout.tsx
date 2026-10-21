@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Redirect, Tabs, usePathname } from "expo-router";
-import { Alert, Platform, Pressable, Text, View, type ViewStyle } from "react-native";
+import { Alert, Keyboard, Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { switchTab, tapBall, notifySound } from "@/lib/feedback";
 import { markNotificationRead, subscribeToMyNotifications, type AppNotification } from "@/lib/notifications";
@@ -198,21 +198,58 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
   const { isLight } = useThemeMode();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   const inactive = isLight ? colors.textTertiary : inactiveColor;
   const bottomPadding = Math.max(mobileTabBar.minBottomPad, insets.bottom);
 
+  // La opción `tabBarHideOnKeyboard` no llega al tab bar custom (el
+  // BottomTabView bundeleado de expo-router no la aplica a barras propias), y
+  // esta barra flotante es `position: absolute`: con adjustResize en Android se
+  // subía encima del teclado y en iOS quedaba medio tapada. La escondemos como
+  // hace la barra nativa de UITabBar: baja y se funde mientras el teclado está
+  // abierto, y vuelve al cerrarlo.
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const keyboardAnim = useSharedValue(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const onShow = () => {
+      setKeyboardOpen(true);
+      keyboardAnim.value = withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) });
+    };
+    const onHide = () => {
+      setKeyboardOpen(false);
+      keyboardAnim.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
+    };
+    const showSub = Keyboard.addListener(showEvent, onShow);
+    const hideSub = Keyboard.addListener(hideEvent, onHide);
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [keyboardAnim]);
+
+  const keyboardHideStyle = useAnimatedStyle(() => ({
+    opacity: 1 - keyboardAnim.value,
+    transform: [{ translateY: keyboardAnim.value * (reduceMotion ? 0 : mobileTabBar.pillHeight + mobileTabBar.ballSize) }]
+  }), [reduceMotion]);
+
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        bottom: 0,
-        left: 0,
-        paddingBottom: bottomPadding,
-        paddingHorizontal: spacing.base,
-        position: "absolute",
-        right: 0,
-        zIndex: 50
-      }}
+    <Animated.View
+      pointerEvents={keyboardOpen ? "none" : "box-none"}
+      style={[
+        {
+          bottom: 0,
+          left: 0,
+          paddingBottom: bottomPadding,
+          paddingHorizontal: spacing.base,
+          position: "absolute",
+          right: 0,
+          zIndex: 50
+        },
+        keyboardHideStyle
+      ]}
     >
       <TabBarGlassSurface isLight={isLight}>
         <View style={{ alignItems: "center", flexDirection: "row", height: "100%", paddingHorizontal: spacing.xs }}>
@@ -227,7 +264,7 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
         focused={state.routes[state.index]?.name === "home"}
         onPress={() => navigation.navigate("home")}
       />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -244,6 +281,20 @@ function TabBarGlassSurface({ children, isLight }: { children: ReactNode; isLigh
   };
   return (
     <BlurView intensity={isLight ? 38 : 32} tint={isLight ? "systemChromeMaterialLight" : "systemChromeMaterialDark"} experimentalBlurMethod={Platform.OS === "android" ? "dimezisBlurView" : undefined} style={style}>
+      {/* Borde especular superior: la firma del Liquid Glass de iOS 26/27 — una
+          línea clara muy fina que separa el cristal del fondo. Reentrada en
+          horizontal para respetar el radio de la pill. */}
+      <View
+        pointerEvents="none"
+        style={{
+          backgroundColor: isLight ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.16)",
+          height: 1,
+          left: 14,
+          position: "absolute",
+          right: 14,
+          top: 0
+        }}
+      />
       {children}
     </BlurView>
   );

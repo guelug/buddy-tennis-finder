@@ -1,7 +1,17 @@
 import * as React from "react";
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, mobileTabBar, radii, shadows, spacing, useBreakpoint } from "@/theme";
+import Animated, {
+  Easing,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming
+} from "react-native-reanimated";
+import { colors, mobileTabBar, motion, radii, shadows, spacing, useBreakpoint } from "@/theme";
 import { useI18n } from "@/lib/i18n";
 
 type ModalSheetProps = {
@@ -12,10 +22,25 @@ type ModalSheetProps = {
   maxWidth?: number;
 };
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** Aceleración de salida: la hoja cae ganando velocidad, como UIKit. */
+const EXIT_DURATION = 210;
+const ENTER_DURATION_REDUCED = 140;
+
 /**
  * Contenedor de sobreposición adaptativo:
  *  - Móvil: bottom sheet con grabber y esquinas superiores redondeadas.
  *  - Tablet/desktop: diálogo centrado (card flotante).
+ *
+ * Presentación al estilo UISheetPresentationController: la hoja entra con un
+ * spring que sobrepasa un pelín y se asienta, el scrim funde su opacidad, y al
+ * cerrar la hoja acelera hacia abajo mientras desaparece. Con Reduce Motion
+ * activo todo se reduce a un crossfade, igual que UIKit.
+ *
+ * El contenido se mantiene montado durante la animación de salida para que la
+ * hoja no se deslice vacía (los llamadores suelen desmontar los children en
+ * cuanto `visible` pasa a false, p. ej. `room` → null en matches).
  *
  * Se renderiza dentro de la pantalla, sin crear una segunda ventana nativa.
  * Esto evita el fallo de Android/React Native que deja algunos Modal
@@ -25,6 +50,34 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
   const { isWide } = useBreakpoint();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+  const progress = useSharedValue(0);
+  const [mounted, setMounted] = React.useState(visible);
+  const lastChildren = React.useRef(children);
+
+  // Cachea el último contenido mientras la hoja está abierta: al cerrar, los
+  // llamadores suelen pasar children=null inmediatamente y sin esto la hoja se
+  // deslizaría vacía durante la animación de salida.
+  if (visible && children) {
+    lastChildren.current = children;
+  }
+
+  React.useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      progress.value = reduceMotion
+        ? withTiming(1, { duration: ENTER_DURATION_REDUCED })
+        : withSpring(1, motion.enter);
+    } else {
+      progress.value = withTiming(
+        0,
+        { duration: reduceMotion ? ENTER_DURATION_REDUCED : EXIT_DURATION, easing: Easing.in(Easing.cubic) },
+        (finished) => {
+          if (finished) runOnJS(setMounted)(false);
+        }
+      );
+    }
+  }, [visible, reduceMotion, progress]);
 
   React.useEffect(() => {
     if (!visible) return;
@@ -35,7 +88,30 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
     return () => subscription.remove();
   }, [onClose, visible]);
 
-  if (!visible) return null;
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+
+  const sheetStyle = useAnimatedStyle(() => {
+    const p = progress.value;
+    if (isWide) {
+      // Diálogo centrado: fundido + escala, como un UIAlertController grande.
+      return {
+        opacity: p,
+        transform: [
+          { translateY: reduceMotion ? 0 : interpolate(p, [0, 1], [16, 0]) },
+          { scale: reduceMotion ? 1 : interpolate(p, [0, 1], [0.94, 1]) }
+        ]
+      };
+    }
+    // Bottom sheet: desliza siempre; el fundido se concentra al final del
+    // recorrido para que la entrada sea opaca (como una hoja nativa) y la
+    // salida no corte en seco al desmontar.
+    return {
+      opacity: reduceMotion ? p : interpolate(p, [0, 0.4, 1], [0, 1, 1]),
+      transform: [{ translateY: reduceMotion ? 0 : interpolate(p, [0, 1], [120, 0]) }]
+    };
+  }, [isWide, reduceMotion]);
+
+  if (!mounted) return null;
 
   return (
     // El panel va anclado abajo, así que sin esto el teclado tapaba los campos
@@ -45,7 +121,6 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       style={{
         alignItems: isWide ? "center" : "stretch",
-        backgroundColor: "rgba(6,18,10,0.72)",
         bottom: 0,
         elevation: 100,
         justifyContent: isWide ? "center" : "flex-end",
@@ -57,20 +132,35 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
         zIndex: 1000
       }}
     >
-      <Pressable accessibilityLabel={t("common.closePanel")} style={{ bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }} onPress={onClose} />
-      <View
-        style={{
-          backgroundColor: colors.surface,
-          borderTopLeftRadius: radii.xl,
-          borderTopRightRadius: radii.xl,
-          borderBottomLeftRadius: isWide ? radii.xl : 0,
-          borderBottomRightRadius: isWide ? radii.xl : 0,
-          boxShadow: shadows.floating,
-          maxHeight: isWide ? "88%" : "92%",
-          maxWidth: isWide ? maxWidth : undefined,
-          overflow: "hidden",
-          width: isWide ? "100%" : undefined
-        }}
+      <AnimatedPressable
+        accessibilityLabel={t("common.closePanel")}
+        style={[
+          { backgroundColor: "rgba(6,18,10,0.72)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
+          scrimStyle
+        ]}
+        onPress={onClose}
+      />
+      <Animated.View
+        accessibilityViewIsModal
+        style={[
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            borderCurve: "continuous",
+            borderTopLeftRadius: radii.xl,
+            borderTopRightRadius: radii.xl,
+            borderBottomLeftRadius: isWide ? radii.xl : 0,
+            borderBottomRightRadius: isWide ? radii.xl : 0,
+            borderWidth: isWide ? 1 : 0,
+            borderTopWidth: 1,
+            boxShadow: shadows.floating,
+            maxHeight: isWide ? "88%" : "92%",
+            maxWidth: isWide ? maxWidth : undefined,
+            overflow: "hidden",
+            width: isWide ? "100%" : undefined
+          },
+          sheetStyle
+        ]}
       >
         {!isWide ? (
           <View
@@ -96,9 +186,9 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {children}
+          {lastChildren.current}
         </ScrollView>
-      </View>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 }
