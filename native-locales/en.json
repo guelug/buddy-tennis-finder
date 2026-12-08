@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSUserTrackingUsageDescription": "Your permission lets us show more relevant ads and measure how they perform. You can decline and keep using the app.",
+    "NSPhotoLibraryUsageDescription": "Allow access to your photos to choose a profile picture."
+  }
+}

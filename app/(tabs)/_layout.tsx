@@ -424,7 +424,7 @@ function TopNav({ compact = false, coachOnly = false }: { compact?: boolean; coa
         }}
       >
         <Link href={"/home" as never} asChild>
-          <Pressable style={{ alignItems: "center", flexDirection: "row", minWidth: compact ? undefined : 210 }}>
+          <Pressable accessibilityRole="link" accessibilityLabel={t("common.openHome")} style={{ alignItems: "center", flexDirection: "row", minWidth: compact ? undefined : 210 }}>
             <BrandLockup size={compact ? "sm" : "md"} stacked={!compact} light={isLight} />
           </Pressable>
         </Link>

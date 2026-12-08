@@ -1,0 +1,2 @@
+NSUserTrackingUsageDescription = "許可すると、より関連性の高い広告の表示と効果測定に利用されます。許可しなくてもアプリは引き続きご利用いただけます。";
+NSPhotoLibraryUsageDescription = "プロフィール画像を選ぶために、写真へのアクセスを許可してください。";

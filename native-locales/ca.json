@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSUserTrackingUsageDescription": "El teu permís permet mostrar anuncis més rellevants i mesurar-ne el rendiment. Pots rebutjar-lo i continuar fent servir l'app.",
+    "NSPhotoLibraryUsageDescription": "Permet accedir a les teves fotos per triar una imatge de perfil."
+  }
+}
