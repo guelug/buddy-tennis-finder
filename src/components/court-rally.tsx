@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Animated, Easing, Platform, Text, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import Svg, {
   Defs,
   Ellipse,
@@ -189,8 +190,15 @@ export function CourtRally({ size = 150, width, height, label, duration = 3400 }
   }, [size]);
 
   const t = React.useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReducedMotion();
 
   React.useEffect(() => {
+    // Animated.loop del core no sigue el ajuste del sistema: con Reduce Motion
+    // la pelota se queda quieta en su posición inicial.
+    if (reduceMotion) {
+      t.setValue(0);
+      return;
+    }
     const loop = Animated.loop(
       Animated.timing(t, {
         toValue: 1,
@@ -203,7 +211,7 @@ export function CourtRally({ size = 150, width, height, label, duration = 3400 }
     );
     loop.start();
     return () => loop.stop();
-  }, [t, duration]);
+  }, [t, duration, reduceMotion]);
 
   const interp = (out: number[]) => t.interpolate({ inputRange: samples.input, outputRange: out });
   const rotate = t.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "720deg"] });

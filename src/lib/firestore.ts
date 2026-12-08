@@ -85,6 +85,8 @@ export function subscribeToClubs(onNext: (clubs: Club[]) => void): Unsubscribe {
       const remote = snapshot.docs.map((d) => d.data() as Club);
       onNext([...remote, ...seedClubs.filter((seed) => !remote.some((club) => club.id === seed.id))]);
     }
+  }, (error) => {
+    console.warn("[matchpoint] clubs subscription", error);
   });
 }
 
@@ -382,5 +384,7 @@ export function subscribeToAllPlayers(onNext: (players: Player[]) => void): Unsu
   const constraints: QueryConstraint[] = [where("profileComplete", "==", true), orderBy("rating", "desc"), limit(100)];
   return onSnapshot(query(collection(db, PLAYERS_COLLECTION), ...constraints), (snapshot) => {
     onNext(withDemoPlayers(snapshot.docs.map((d) => normalizePlayerDocument(d.data(), d.id))));
+  }, (error) => {
+    console.warn("[matchpoint] players subscription", error);
   });
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Icon } from "@/components/icon";
 import { LoadingView } from "@/components/loading-view";
 import { PrimaryButton } from "@/components/primary-button";
@@ -46,7 +46,7 @@ export default function PrivateLeagueScreen() {
     return () => { active = false; };
   }, [id, code, user?.uid]);
   if (loading) return <LoadingView />;
-  if (!league) return <LiveBackground overlay={0.5}><ScreenShell><Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("privateLeague.notFound")}</Text></ScreenShell></LiveBackground>;
+  if (!league) return <LiveBackground overlay={0.5}><ScreenShell><Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("privateLeague.notFound")}</Text><PrimaryButton label={t("common.back")} variant="outline" onPress={() => (router.canGoBack() ? router.back() : router.replace("/liga"))} /></ScreenShell></LiveBackground>;
   const isMember = !!user?.uid && league.memberIds.includes(user.uid);
   const join = async () => {
     setJoining(true);

@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInUp, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { useGlobalSearchParams, usePathname, useRouter, useRootNavigationState } from "expo-router";
 import { useAuth } from "@/lib/firebase-auth";
 import { subscribeToPlayer } from "@/lib/firestore";
@@ -82,7 +82,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!navReady || loading || !isConfigured || !user || profileError || resolvedPlayerUid !== user.uid) return;
     if (!playerLoading && player?.profileComplete) {
-      if (pathname === "/onboarding") {
+      // `edit=1` es la edición voluntaria desde Perfil: sin esta excepción el
+      // guard expulsaba de inmediato a quien quería cambiar sus datos.
+      if (pathname === "/onboarding" && searchParams.edit !== "1") {
         router.replace("/(tabs)");
       }
       return;
@@ -90,7 +92,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (!playerLoading && (!player || !player.profileComplete) && pathname !== "/onboarding") {
       router.replace("/onboarding");
     }
-  }, [navReady, user, loading, player, playerLoading, resolvedPlayerUid, profileError, isConfigured, router, pathname]);
+  }, [navReady, user, loading, player, playerLoading, resolvedPlayerUid, profileError, isConfigured, router, pathname, searchParams.edit]);
 
   // Las rutas fuera de las tabs también son privadas. Si una invitación se
   // abre sin sesión, enviamos al login conservando liga y código para volver
@@ -159,7 +161,9 @@ function WelcomeLoader({ step, firstProfile }: { step: number; firstProfile: boo
   const { isLight } = useThemeMode();
   const { t } = useI18n();
   const rotation = useSharedValue(0);
-  useEffect(() => { rotation.value = withRepeat(withTiming(360, { duration: 2400 }), -1, false); }, [rotation]);
+  const reduceMotion = useReducedMotion();
+  // Reduce Motion: el radar no gira; el progreso lo cuentan el texto y la barra.
+  useEffect(() => { rotation.value = reduceMotion ? 0 : withRepeat(withTiming(360, { duration: 2400 }), -1, false); }, [rotation, reduceMotion]);
   const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${rotation.value}deg` }] }));
   const messages = firstProfile
     ? [t("authGate.first.0"), t("authGate.first.1"), t("authGate.first.2")]

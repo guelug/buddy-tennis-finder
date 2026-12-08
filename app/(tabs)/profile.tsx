@@ -32,7 +32,7 @@ import { useWeeklyGoals } from "@/lib/weekly-goals";
 import { subscribeToPlayer, getClubs, requestAndroidBetaAccess } from "@/lib/firestore";
 import { averageStars, getMatchRooms, getReviewsForPlayer } from "@/lib/match-room";
 import { getPlayerRanking } from "@/lib/competition";
-import { openInWaze } from "@/lib/waze";
+import { openInWaze, wazeMessages } from "@/lib/waze";
 import { currentPlayer as seedPlayer, players as seedPlayers } from "@/data/seed";
 import { broadcast, colors, radii, shadows, spacing, typography, usePlatformLayout, useThemeMode, type ThemePreference } from "@/theme";
 import { Club, MatchReview, MatchRoom, Player, RankingEntry } from "@/types";
@@ -54,7 +54,8 @@ function countryFlag(country: string) {
 }
 
 function formatLocation(player: Player) {
-  return `${countryFlag(player.country)} ${player.city}, ${player.country}`;
+  // `city` puede venir vacía de perfiles antiguos: evita «🇬🇹 , Guatemala».
+  return `${countryFlag(player.country)} ${[player.city, player.country].filter(Boolean).join(", ")}`;
 }
 
 /** Los días se guardan canónicamente en español — solo traducimos lo mostrado. */
@@ -69,7 +70,7 @@ const DAY_I18N_KEYS: Record<string, string> = {
 };
 
 function displayDay(t: (key: string) => string, day: string) {
-  const key = DAY_I18N_KEYS[day.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()];
+  const key = DAY_I18N_KEYS[String(day ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()];
   return key ? t(key) : day;
 }
 
@@ -94,7 +95,8 @@ function displayLanguage(t: (key: string) => string, label: string) {
 
 function ProfileWeb() {
   const data = useProfileData();
-  if (data.loading || !data.player) return <ProfileLoading />;
+  if (data.loading) return <ProfileLoading />;
+  if (!data.player) return <ProfileUnavailable onRetry={data.retry} onSignOut={data.handleSignOut} />;
 
   const { player, clubs } = data;
 
@@ -153,7 +155,7 @@ function ProfileWeb() {
             <PrimaryButton
               label={data.t("profile.edit")}
               icon={<Icon name="pencil" size={16} color={colors.textOnBrand as string} />}
-              onPress={() => router.push("/onboarding")}
+              onPress={() => router.push({ pathname: "/onboarding", params: { edit: "1" } })}
             />
             <PrimaryButton
               label={data.t("profile.invite")}
@@ -215,7 +217,7 @@ function ProfileWeb() {
                   }}
                 >
                   <Text style={{ ...typography.bodyEmphasized, color: colors.textPrimary, fontSize: 15 }}>{displayDay(data.t, slot.day)}</Text>
-                  <Text style={{ ...typography.caption, color: colors.neon }}>{slot.ranges.join(", ")}</Text>
+                  <Text style={{ ...typography.caption, color: colors.neon }}>{(slot.ranges ?? []).join(", ")}</Text>
                 </View>
               ))}
               {player.clubIds.length > 0 ? (
@@ -237,8 +239,8 @@ function ProfileWeb() {
                           variant="outline"
                           icon={<WazeLogo size={19} color={colors.court} />}
                           fullWidth={false}
-                          onPress={() => openInWaze(c.latitude, c.longitude, c.name)}
-                          style={{ height: 38, paddingHorizontal: spacing.md }}
+                          onPress={() => openInWaze(c.latitude, c.longitude, c.name, wazeMessages(data.t))}
+                          style={{ height: 44, paddingHorizontal: spacing.md }}
                         />
                       </View>
                     );
@@ -304,7 +306,8 @@ function AndroidBetaBanner({ name, userId, email }: { name: string; userId?: str
 
 function ProfileNative() {
   const data = useProfileData();
-  if (data.loading || !data.player) return <ProfileLoading />;
+  if (data.loading) return <ProfileLoading />;
+  if (!data.player) return <ProfileUnavailable onRetry={data.retry} onSignOut={data.handleSignOut} />;
 
   const { player, clubs } = data;
 
@@ -339,7 +342,7 @@ function ProfileNative() {
               <PrimaryButton
                 label={data.t("profile.edit")}
                 icon={<Icon name="pencil" size={16} color={colors.textOnBrand as string} />}
-                onPress={() => router.push("/onboarding")}
+                onPress={() => router.push({ pathname: "/onboarding", params: { edit: "1" } })}
                 style={{ flex: 1 }}
               />
               <PrimaryButton
@@ -398,14 +401,14 @@ function ProfileNative() {
               value={data.t("profile.availability.emptyHint")}
               icon="calendar"
               last
-              onPress={() => router.push("/onboarding")}
+              onPress={() => router.push({ pathname: "/onboarding", params: { edit: "1" } })}
             />
           ) : (
             player.availability.map((slot, index) => (
               <GroupedRow
                 key={slot.day}
                 label={displayDay(data.t, slot.day)}
-                value={slot.ranges.join(", ")}
+                value={(slot.ranges ?? []).join(", ")}
                 icon="clock"
                 last={index === player.availability.length - 1}
               />
@@ -434,7 +437,7 @@ function ProfileNative() {
                   label={index === 0 ? `${c.name} ★` : c.name}
                   value={`${c.city} · ${data.t("profile.clubs.courts").replace("{count}", String(c.courts))}`}
                   icon="building"
-                  onPress={() => router.push("/onboarding")}
+                  onPress={() => router.push({ pathname: "/onboarding", params: { edit: "1" } })}
                   last={index === player.clubIds.length - 1}
                   trailing={
                     <Icon name="chevron-right" size={16} color={colors.court as string} />
@@ -472,7 +475,7 @@ function ProfileNative() {
           {player.accountRole === "coach" || player.accountRole === "both" ? (
             <GroupedRow label={data.t("profile.coachInterests")} value={data.t("profile.coachInterestsHint")} icon="users" onPress={() => router.push("/coach-interests" as never)} />
           ) : null}
-          <GroupedRow label={data.t("profile.edit")} icon="pencil" onPress={() => router.push("/onboarding")} />
+          <GroupedRow label={data.t("profile.edit")} icon="pencil" onPress={() => router.push({ pathname: "/onboarding", params: { edit: "1" } })} />
           {data.isConfigured ? (
             <GroupedRow label={data.t("profile.signOut")} icon="sign-out" onPress={data.handleSignOut} />
           ) : null}
@@ -507,7 +510,7 @@ function SettingsSection() {
   ];
   return (
     <GroupedList title={t("settings.title")}>
-      <GroupedRow label="Match Buddy" value="Tu compañero de IA" icon="users">
+      <GroupedRow label="Match Buddy" value={t("profile.buddyHint")} icon="users">
         <View style={{ marginTop: spacing.sm }}>
           <MatchBuddyPicker compact />
         </View>
@@ -631,7 +634,7 @@ function BadgeRow({ badges }: { badges: ProfileBadge[] }) {
           entering={FadeIn.delay(150 + index * 70).springify()}
           style={{
             alignItems: "center",
-            backgroundColor: index === 0 ? colors.courtLight : "rgba(234,243,228,0.06)",
+            backgroundColor: index === 0 ? colors.courtLight : colors.surfaceCourt,
             borderColor: index === 0 ? `${colors.neon}44` : colors.border,
             borderRadius: radii.pill,
             borderWidth: 1,
@@ -924,6 +927,7 @@ function useProfileData() {
   const [reviews, setReviews] = useState<MatchReview[]>([]);
   const [rooms, setRooms] = useState<MatchRoom[]>([]);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   // El seed usa el id "me"; con Firebase el id es el uid.
   const playerId = isConfigured && user ? user.uid : "me";
@@ -944,7 +948,13 @@ function useProfileData() {
     });
     getClubs().then(setClubs).catch(() => {});
     return unsubscribe;
-  }, [user, isConfigured]);
+  }, [user, isConfigured, attempt]);
+
+  /** Vuelve a suscribirse al perfil tras un fallo de red o de permisos. */
+  const retry = () => {
+    setLoading(true);
+    setAttempt((value) => value + 1);
+  };
 
   useEffect(() => {
     getReviewsForPlayer(playerId).then(setReviews).catch(() => {});
@@ -1041,6 +1051,7 @@ function useProfileData() {
     loading,
     isConfigured,
     refresh,
+    retry,
     handleSignOut,
     t
   };
@@ -1050,6 +1061,38 @@ function ProfileLoading() {
   return (
     <View style={{ alignItems: "center", backgroundColor: colors.background, flex: 1, justifyContent: "center" }}>
       <ActivityIndicator size="large" color={colors.neon} />
+    </View>
+  );
+}
+
+/**
+ * La suscripción al perfil falló o no devolvió documento. Antes la pantalla se
+ * quedaba con el spinner para siempre y sin forma de cerrar sesión.
+ */
+function ProfileUnavailable({ onRetry, onSignOut }: { onRetry: () => void; onSignOut: () => void }) {
+  const { t } = useI18n();
+  return (
+    <View
+      style={{
+        alignItems: "center",
+        backgroundColor: colors.background,
+        flex: 1,
+        gap: spacing.md,
+        justifyContent: "center",
+        padding: spacing.xl
+      }}
+    >
+      <View style={{ alignItems: "center", backgroundColor: colors.warningBg, borderRadius: radii.xl, height: 64, justifyContent: "center", width: 64 }}>
+        <Icon name="clock" size={28} color={colors.warning as string} />
+      </View>
+      <Text accessibilityRole="header" style={{ ...typography.subheadline, color: colors.textPrimary, textAlign: "center" }}>
+        {t("authGate.errorTitle")}
+      </Text>
+      <Text style={{ ...typography.body, color: colors.textSecondary, textAlign: "center" }}>
+        {t("matches.error.fallback")}
+      </Text>
+      <PrimaryButton label={t("common.retry")} onPress={onRetry} />
+      <PrimaryButton label={t("profile.signOut")} variant="outline" onPress={onSignOut} />
     </View>
   );
 }

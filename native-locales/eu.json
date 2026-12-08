@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSUserTrackingUsageDescription": "Zure baimenarekin iragarki egokiagoak erakutsi eta haien errendimendua neur dezakegu. Uko egin dezakezu eta aplikazioa erabiltzen jarraitu.",
+    "NSPhotoLibraryUsageDescription": "Eman zure argazkietarako sarbidea profileko irudi bat aukeratzeko."
+  }
+}

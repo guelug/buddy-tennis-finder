@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSUserTrackingUsageDescription": "Sua permissão nos ajuda a mostrar anúncios mais relevantes e medir o desempenho deles. Você pode recusar e continuar usando o app.",
+    "NSPhotoLibraryUsageDescription": "Permita o acesso às suas fotos para escolher uma imagem de perfil."
+  }
+}

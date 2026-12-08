@@ -1,6 +1,7 @@
 import { Image, Platform, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -26,9 +27,16 @@ export function TennisBall({
 }) {
   const rotation = useSharedValue(0);
   const floatPhase = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!animated) return;
+    // Reduce Motion: pelota quieta, sin giro ni flotación.
+    if (reduceMotion) {
+      rotation.value = 0;
+      floatPhase.value = 0;
+      return;
+    }
     rotation.value = withRepeat(
       withTiming(360, { duration: 5200, easing: Easing.linear }),
       -1,
@@ -39,7 +47,7 @@ export function TennisBall({
       -1,
       false
     );
-  }, [animated, rotation, floatPhase]);
+  }, [animated, rotation, floatPhase, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [

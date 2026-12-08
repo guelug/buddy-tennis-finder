@@ -4,6 +4,7 @@ import Animated, {
   FadeIn,
   FadeInDown,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -28,8 +29,9 @@ import {
   submitReview,
   validateResult
 } from "@/lib/match-room";
+import { useI18n } from "@/lib/i18n";
 import { shareMatchResultImage } from "@/lib/share";
-import { broadcast, colors, radii, shadows, spacing, typography } from "@/theme";
+import { broadcast, colors, radii, shadows, shareCard, spacing, typography } from "@/theme";
 import { MatchRoom, MatchRoomStatus, PlayerSkills, SetScore, TeamSide } from "@/types";
 
 /**
@@ -44,22 +46,37 @@ import { MatchRoom, MatchRoomStatus, PlayerSkills, SetScore, TeamSide } from "@/
 // Config de estados
 // ---------------------------------------------------------------------------
 
-const STATUS_META: Record<
-  MatchRoomStatus,
-  { label: string; bg: string; fg: string }
-> = {
-  awaiting_result: { label: "Falta marcador", bg: colors.warningBg as string, fg: colors.warning as string },
-  awaiting_validation: { label: "Por validar", bg: colors.infoBg as string, fg: colors.info as string },
-  validated: { label: "Validado", bg: colors.successBg as string, fg: colors.success as string },
-  disputed: { label: "En disputa", bg: colors.dangerBg as string, fg: colors.danger as string }
-};
+type Translate = ReturnType<typeof useI18n>["t"];
 
-function formatLabel(format: MatchRoom["format"]) {
-  return format === "singles" ? "Singles" : format === "doubles" ? "Dobles" : "Mixto";
+// Se resuelve en render: `colors` cambia con el tema, así que una tabla a nivel
+// de módulo dejaba los chips de estado con los colores del modo oscuro.
+function statusMeta(status: MatchRoomStatus, t: Translate): { label: string; bg: string; fg: string } {
+  switch (status) {
+    case "awaiting_result":
+      return { label: t("room.status.awaitingResult"), bg: colors.warningBg as string, fg: colors.warning as string };
+    case "awaiting_validation":
+      return { label: t("room.status.awaitingValidation"), bg: colors.infoBg as string, fg: colors.info as string };
+    case "validated":
+      return { label: t("room.status.validated"), bg: colors.successBg as string, fg: colors.success as string };
+    default:
+      return { label: t("room.status.disputed"), bg: colors.dangerBg as string, fg: colors.danger as string };
+  }
 }
 
-function matchDate(iso: string) {
-  return new Date(iso).toLocaleDateString("es-GT", { weekday: "short", day: "numeric", month: "short" });
+function formatLabel(format: MatchRoom["format"], t: Translate) {
+  return t(`onboarding.format.${format === "singles" ? "singles" : format === "doubles" ? "doubles" : "mixed"}`);
+}
+
+function matchDate(iso: string, lang: string) {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return "";
+  return date.toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" });
+}
+
+function matchMeta(room: MatchRoom, clubName: string | undefined, t: Translate, lang: string, withFormat = true) {
+  return [matchDate(room.playedAt, lang), clubName ?? t("matches.row.clubFallback"), withFormat ? formatLabel(room.format, t) : null]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function haptic(kind: "select" | "success" | "warning") {
@@ -104,6 +121,8 @@ function SpotlightCta({
           pressed.value = withSpring(0, { damping: 14, stiffness: 380 });
         }}
         accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: !!disabled }}
         style={{
           alignItems: "center",
           backgroundColor: colors.accentFill,
@@ -131,6 +150,7 @@ function SpotlightCta({
 // ---------------------------------------------------------------------------
 
 export function ValidationStamp({ delay = 0 }: { delay?: number }) {
+  const { t } = useI18n();
   const scale = useSharedValue(2.2);
   const opacity = useSharedValue(0);
 
@@ -172,7 +192,7 @@ export function ValidationStamp({ delay = 0 }: { delay?: number }) {
     >
       <Icon name="check-badge" size={16} color={colors.success as string} />
       <Text style={{ ...broadcast.jersey, color: colors.success, fontSize: 14, letterSpacing: 2 }}>
-        VALIDADO
+        {t("room.status.validated").toUpperCase()}
       </Text>
     </Animated.View>
   );
@@ -191,6 +211,7 @@ function TeamColumn({
   side: TeamSide;
   highlight: boolean;
 }) {
+  const { t } = useI18n();
   const team = side === "A" ? room.teamA : room.teamB;
 
   return (
@@ -198,7 +219,7 @@ function TeamColumn({
       <View style={{ flexDirection: "row" }}>
         {team.playerNames.map((name, index) => (
           <View
-            key={name}
+            key={`${index}-${name}`}
             style={{
               borderColor: highlight ? colors.spotlight : "transparent",
               borderRadius: 999,
@@ -215,7 +236,7 @@ function TeamColumn({
         {team.playerNames.map((name, index) => {
           const isCaptain = team.playerIds[index] === team.captainId;
           return (
-            <View key={name} style={{ alignItems: "center", flexDirection: "row", gap: 4 }}>
+            <View key={`${index}-${name}`} style={{ alignItems: "center", flexDirection: "row", gap: 4 }}>
               <Text
                 style={{ ...typography.caption, color: colors.textPrimary, fontWeight: "700", textAlign: "center" }}
                 numberOfLines={1}
@@ -224,6 +245,8 @@ function TeamColumn({
               </Text>
               {isCaptain ? (
                 <View
+                  accessible
+                  accessibilityLabel={t("matches.captain.title")}
                   style={{
                     backgroundColor: colors.courtLight,
                     borderRadius: 4,
@@ -241,7 +264,7 @@ function TeamColumn({
       {highlight ? (
         <Animated.View entering={FadeIn.delay(250)} style={{ alignItems: "center", flexDirection: "row", gap: 4 }}>
           <Icon name="trophy" size={13} color={colors.gold as string} />
-          <Text style={{ ...broadcast.jersey, color: colors.gold, fontSize: 11, letterSpacing: 1.4 }}>GANADOR</Text>
+          <Text style={{ ...broadcast.jersey, color: colors.gold, fontSize: 11, letterSpacing: 1.4 }}>{t("room.winner")}</Text>
         </Animated.View>
       ) : null}
     </View>
@@ -263,32 +286,33 @@ function FaceOff({ room }: { room: MatchRoom }) {
 }
 
 function ResultShareCard({ room, clubName }: { room: MatchRoom; clubName?: string }) {
+  const { t, lang } = useI18n();
   const winner = room.result?.winner;
   const winnerNames = winner === "A" ? room.teamA.playerNames : room.teamB.playerNames;
   const score = room.result?.sets.map((set) => `${set.a}–${set.b}`).join("  ") ?? "";
   return (
-    <View collapsable={false} style={{ aspectRatio: 4 / 5, backgroundColor: "#071B12", borderRadius: radii.xl, overflow: "hidden", padding: 24, width: "100%" }}>
-      <View style={{ backgroundColor: "#C6F13522", borderRadius: 999, height: 260, position: "absolute", right: -100, top: -80, width: 260 }} />
-      <View style={{ borderColor: "#C6F13533", borderRadius: 999, borderWidth: 2, bottom: -150, height: 360, left: -130, position: "absolute", width: 360 }} />
-      <View style={{ borderColor: "#FFFFFF16", borderWidth: 1, bottom: 28, left: 28, position: "absolute", right: 28, top: 92 }} />
-      <View style={{ backgroundColor: "#FFFFFF16", height: 1, left: 28, position: "absolute", right: 28, top: "50%" }} />
+    <View collapsable={false} style={{ aspectRatio: 4 / 5, backgroundColor: shareCard.background, borderRadius: radii.xl, overflow: "hidden", padding: 24, width: "100%" }}>
+      <View style={{ backgroundColor: shareCard.glow, borderRadius: 999, height: 260, position: "absolute", right: -100, top: -80, width: 260 }} />
+      <View style={{ borderColor: shareCard.ring, borderRadius: 999, borderWidth: 2, bottom: -150, height: 360, left: -130, position: "absolute", width: 360 }} />
+      <View style={{ borderColor: shareCard.line, borderWidth: 1, bottom: 28, left: 28, position: "absolute", right: 28, top: 92 }} />
+      <View style={{ backgroundColor: shareCard.line, height: 1, left: 28, position: "absolute", right: 28, top: "50%" }} />
       <View style={{ alignItems: "center", flex: 1, justifyContent: "space-between" }}>
         <View style={{ alignItems: "center", gap: 3 }}>
-          <Text style={{ ...broadcast.jersey, color: "#C6F135", fontSize: 12, letterSpacing: 2.4 }}>MATCHPOINT TENNIS</Text>
-          <Text style={{ ...typography.footnote, color: "#FFFFFF99" }}>{matchDate(room.playedAt)} · {clubName ?? "Club"}</Text>
+          <Text style={{ ...broadcast.jersey, color: shareCard.accent, fontSize: 12, letterSpacing: 2.4 }}>MATCHPOINT TENNIS</Text>
+          <Text style={{ ...typography.footnote, color: shareCard.inkMuted }}>{matchMeta(room, clubName, t, lang, false)}</Text>
         </View>
         <View style={{ alignItems: "center", gap: 10, width: "100%" }}>
-          <View style={{ backgroundColor: "#C6F135", borderRadius: radii.pill, paddingHorizontal: 14, paddingVertical: 5 }}>
-            <Text style={{ ...broadcast.jersey, color: "#071B12", fontSize: 11, letterSpacing: 1.7 }}>RESULTADO FINAL</Text>
+          <View style={{ backgroundColor: shareCard.accent, borderRadius: radii.pill, paddingHorizontal: 14, paddingVertical: 5 }}>
+            <Text style={{ ...broadcast.jersey, color: shareCard.onAccent, fontSize: 11, letterSpacing: 1.7 }}>{t("room.share.final")}</Text>
           </View>
-          <Text numberOfLines={2} style={{ ...broadcast.hero, color: "white", fontSize: 29, lineHeight: 32, textAlign: "center" }}>{room.teamA.playerNames.join(" + ")}</Text>
-          <Text style={{ ...broadcast.jersey, color: "#FFFFFF77", fontSize: 15, letterSpacing: 3 }}>VS</Text>
-          <Text numberOfLines={2} style={{ ...broadcast.hero, color: "white", fontSize: 29, lineHeight: 32, textAlign: "center" }}>{room.teamB.playerNames.join(" + ")}</Text>
+          <Text numberOfLines={2} style={{ ...broadcast.hero, color: shareCard.ink, fontSize: 29, lineHeight: 32, textAlign: "center" }}>{room.teamA.playerNames.join(" + ")}</Text>
+          <Text style={{ ...broadcast.jersey, color: shareCard.inkSoft, fontSize: 15, letterSpacing: 3 }}>VS</Text>
+          <Text numberOfLines={2} style={{ ...broadcast.hero, color: shareCard.ink, fontSize: 29, lineHeight: 32, textAlign: "center" }}>{room.teamB.playerNames.join(" + ")}</Text>
         </View>
         <View style={{ alignItems: "center", gap: 7 }}>
-          <Text style={{ ...broadcast.scoreboard, color: "#C6F135", fontSize: 38, lineHeight: 42 }}>{score}</Text>
-          <Text style={{ ...broadcast.jersey, color: "#FFD76A", fontSize: 12, letterSpacing: 1.5 }}>🏆 {winnerNames.join(" + ")} GANA</Text>
-          <Text style={{ ...typography.footnote, color: "#FFFFFF88" }}>Encuentra rival. Juega. Comparte.</Text>
+          <Text style={{ ...broadcast.scoreboard, color: shareCard.accent, fontSize: 38, lineHeight: 42 }}>{score}</Text>
+          <Text style={{ ...broadcast.jersey, color: shareCard.gold, fontSize: 12, letterSpacing: 1.5 }}>🏆 {t("room.share.wins", { names: winnerNames.join(" + ") })}</Text>
+          <Text style={{ ...typography.footnote, color: shareCard.inkMuted }}>{t("room.share.tagline")}</Text>
         </View>
       </View>
     </View>
@@ -300,6 +324,7 @@ function ResultShareCard({ room, clubName }: { room: MatchRoom; clubName?: strin
 // ---------------------------------------------------------------------------
 
 function SetPips({ sets, winner }: { sets: SetScore[]; winner?: TeamSide }) {
+  const { t } = useI18n();
   return (
     <View style={{ flexDirection: "row", gap: spacing.sm, justifyContent: "center" }}>
       {sets.map((set, index) => {
@@ -324,8 +349,8 @@ function SetPips({ sets, winner }: { sets: SetScore[]; winner?: TeamSide }) {
                 <Text style={{ color: "rgba(255,255,255,0.45)" }}>–</Text>
                 {set.b}
               </Text>
-              <Text style={{ ...broadcast.jersey, color: setWinner === "A" ? "#C6F135" : "rgba(255,255,255,0.6)", fontSize: 8, letterSpacing: 1 }}>
-                SET {index + 1}
+              <Text style={{ ...broadcast.jersey, color: setWinner === "A" ? colors.accentFill : "rgba(255,255,255,0.6)", fontSize: 8, letterSpacing: 1 }}>
+                {t("room.editor.set", { n: index + 1 })}
               </Text>
             </View>
           </BallDrop>
@@ -341,10 +366,13 @@ function SetPips({ sets, winner }: { sets: SetScore[]; winner?: TeamSide }) {
 
 function PulsingDot({ color }: { color: string }) {
   const pulse = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
 
   React.useEffect(() => {
-    pulse.value = withRepeat(withTiming(1, { duration: 900 }), -1, true);
-  }, [pulse]);
+    // Reduce Motion: halo fijo en reposo. Sin el gate, Reanimated corta el
+    // bucle en su valor final y el halo quedaba agrandado y casi invisible.
+    pulse.value = reduceMotion ? 0 : withRepeat(withTiming(1, { duration: 900 }), -1, true);
+  }, [pulse, reduceMotion]);
 
   const halo = useAnimatedStyle(
     () => ({
@@ -365,7 +393,8 @@ function PulsingDot({ color }: { color: string }) {
 }
 
 function StatusStepper({ status }: { status: MatchRoomStatus }) {
-  const steps = ["Marcador", "Validación", "Cerrado"];
+  const { t } = useI18n();
+  const steps = [t("room.step.score"), t("room.step.validation"), t("room.step.closed")];
   const current = status === "awaiting_result" ? 0 : status === "awaiting_validation" || status === "disputed" ? 1 : 2;
   const disputed = status === "disputed";
   const doneColor = colors.court as string;
@@ -405,7 +434,7 @@ function StatusStepper({ status }: { status: MatchRoomStatus }) {
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         {steps.map((step, index) => (
           <Text
-            key={step}
+            key={index}
             style={{
               ...broadcast.jersey,
               color: index === current && disputed ? colors.danger : index <= current ? colors.court : colors.textTertiary,
@@ -413,7 +442,7 @@ function StatusStepper({ status }: { status: MatchRoomStatus }) {
               letterSpacing: 1
             }}
           >
-            {index === 1 && disputed ? "EN DISPUTA" : step.toUpperCase()}
+            {(index === 1 && disputed ? t("room.status.disputed") : step).toUpperCase()}
           </Text>
         ))}
       </View>
@@ -426,6 +455,7 @@ function StatusStepper({ status }: { status: MatchRoomStatus }) {
 // ---------------------------------------------------------------------------
 
 function ScoreStepper({ value, onChange }: { value: number; onChange: (next: number) => void }) {
+  const { t } = useI18n();
   const bump = (delta: number) => {
     haptic("select");
     onChange(Math.min(7, Math.max(0, value + delta)));
@@ -433,7 +463,7 @@ function ScoreStepper({ value, onChange }: { value: number; onChange: (next: num
 
   return (
     <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
-      <StepButton label="−" onPress={() => bump(-1)} />
+      <StepButton label="−" accessibilityLabel={t("room.editor.decrease")} disabled={value <= 0} onPress={() => bump(-1)} />
       <View
         style={{
           alignItems: "center",
@@ -452,18 +482,33 @@ function ScoreStepper({ value, onChange }: { value: number; onChange: (next: num
           {value}
         </Text>
       </View>
-      <StepButton label="+" onPress={() => bump(1)} />
+      <StepButton label="+" accessibilityLabel={t("room.editor.increase")} disabled={value >= 7} onPress={() => bump(1)} />
     </View>
   );
 }
 
-function StepButton({ label, onPress }: { label: string; onPress: () => void }) {
+function StepButton({
+  label,
+  accessibilityLabel,
+  disabled,
+  onPress
+}: {
+  label: string;
+  accessibilityLabel: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => ({
         alignItems: "center",
+        opacity: disabled ? 0.4 : 1,
         backgroundColor: pressed ? colors.courtLight : colors.surfaceElevated,
         borderColor: colors.borderStrong,
         borderRadius: 999,
@@ -491,6 +536,7 @@ function ResultEditor({
     room.result?.sets.map((set) => ({ ...set })) ?? [{ a: 0, b: 0 }]
   );
   const [winner, setWinner] = React.useState<TeamSide | null>(room.result?.winner ?? null);
+  const { t } = useI18n();
 
   const teamLabel = (side: TeamSide) =>
     (side === "A" ? room.teamA : room.teamB).playerNames.join(" + ");
@@ -503,7 +549,7 @@ function ResultEditor({
     <Animated.View entering={FadeInDown.springify().damping(18)} style={{ gap: spacing.base }}>
       <View style={{ gap: spacing.sm }}>
         <Text style={{ ...broadcast.jersey, color: colors.textSecondary, fontSize: 11, letterSpacing: 1.2 }}>
-          ¿QUIÉN GANÓ?
+          {t("room.editor.whoWon")}
         </Text>
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
           {(["A", "B"] as TeamSide[]).map((side) => {
@@ -511,6 +557,9 @@ function ResultEditor({
             return (
               <Pressable
                 key={side}
+                accessibilityRole="radio"
+                accessibilityLabel={teamLabel(side)}
+                accessibilityState={{ selected: active }}
                 onPress={() => {
                   haptic("select");
                   setWinner(side);
@@ -549,19 +598,21 @@ function ResultEditor({
 
       <View style={{ gap: spacing.sm }}>
         <Text style={{ ...broadcast.jersey, color: colors.textSecondary, fontSize: 11, letterSpacing: 1.2 }}>
-          MARCADOR POR SET
+          {t("room.editor.setScores")}
         </Text>
         {sets.map((set, index) => (
           <View key={index} style={{ alignItems: "center", flexDirection: "row", gap: spacing.md }}>
             <Text style={{ ...broadcast.jersey, color: colors.textTertiary, fontSize: 11, width: 40 }}>
-              SET {index + 1}
+              {t("room.editor.set", { n: index + 1 })}
             </Text>
             <ScoreStepper value={set.a} onChange={(value) => updateSet(index, "a", value)} />
             <Text style={{ ...broadcast.rank, color: colors.textTertiary, fontSize: 18 }}>–</Text>
             <ScoreStepper value={set.b} onChange={(value) => updateSet(index, "b", value)} />
             {sets.length > 1 ? (
               <Pressable
-                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t("room.editor.removeSet", { n: index + 1 })}
+                hitSlop={14}
                 onPress={() => setSets((prev) => prev.filter((_, i) => i !== index))}
               >
                 <Text style={{ ...typography.caption, color: colors.danger, fontWeight: "800" }}>✕</Text>
@@ -571,18 +622,20 @@ function ResultEditor({
         ))}
         {sets.length < 5 ? (
           <Pressable
+            accessibilityRole="button"
+            hitSlop={12}
             onPress={() => setSets((prev) => [...prev, { a: 0, b: 0 }])}
             style={{ alignSelf: "flex-start" }}
           >
             <Text style={{ ...typography.caption, color: colors.hardCourt, fontWeight: "700" }}>
-              + Agregar set
+              + {t("room.editor.addSet")}
             </Text>
           </Pressable>
         ) : null}
       </View>
 
       <SpotlightCta
-        label={busy ? "Enviando..." : "Enviar resultado"}
+        label={busy ? t("matches.join.sending") : t("room.editor.send")}
         disabled={busy || winner === null}
         icon={<Icon name="send" size={16} color={colors.textOnBall as string} />}
         onPress={() => {
@@ -590,7 +643,7 @@ function ResultEditor({
         }}
       />
       <Text style={{ ...typography.footnote, color: colors.textTertiary, textAlign: "center" }}>
-        El equipo rival deberá confirmar el marcador para que cuente en el ranking.
+        {t("room.editor.hint")}
       </Text>
     </Animated.View>
   );
@@ -611,10 +664,12 @@ function ReviewComposer({
   busy: boolean;
   onSubmit: (targetId: string, stars: number, skillRatings: PlayerSkills) => void;
 }) {
+  const { t } = useI18n();
   const firstPending = targets.find((target) => !reviews.some((review) => review.targetId === target.id));
   const [targetId, setTargetId] = React.useState(firstPending?.id ?? targets[0]?.id ?? "");
   const selectedTarget = targets.find((target) => target.id === targetId);
   const existing = reviews.find((review) => review.targetId === targetId);
+  const targetName = selectedTarget?.name ?? t("room.review.thisPerson");
   const [stars, setStars] = React.useState(existing?.stars ?? 0);
   const [skillRatings, setSkillRatings] = React.useState<PlayerSkills>(
     existing?.skillRatings ?? { consistency: 7, forehand: 7, backhand: 7, serve: 7, volley: 7 }
@@ -641,7 +696,7 @@ function ReviewComposer({
     >
       <View style={{ gap: spacing.sm }}>
         <Text style={{ ...typography.caption, color: colors.textSecondary, textAlign: "center" }}>
-          ¿A quién quieres valorar?
+          {t("room.review.who")}
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, justifyContent: "center" }}>
           {targets.map((target) => {
@@ -677,24 +732,24 @@ function ReviewComposer({
       </View>
       <View style={{ alignItems: "center", gap: spacing.sm }}>
         <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>
-          {existing ? `Tu valoración de ${selectedTarget?.name ?? "esta persona"}` : `¿Cómo fue jugar con ${selectedTarget?.name ?? "esta persona"}?`}
+          {t(existing ? "room.review.yourRating" : "room.review.howWas", { name: targetName })}
         </Text>
         <StarRating value={stars} onChange={setStars} size={34} gap={8} />
       </View>
       <View style={{ gap: spacing.sm }}>
         <Text style={{ ...typography.caption, color: colors.textSecondary, textAlign: "center" }}>
-          Puntúa a {selectedTarget?.name ?? "esta persona"} · 1 a 10
+          {t("room.review.rate", { name: targetName })}
         </Text>
         {([
-          ["serve", "Servicio"],
-          ["forehand", "Derecha"],
-          ["backhand", "Revés"],
-          ["volley", "Volea"],
-          ["consistency", "Consistencia"]
-        ] as Array<[keyof PlayerSkills, string]>).map(([key, label]) => (
+          "serve",
+          "forehand",
+          "backhand",
+          "volley",
+          "consistency"
+        ] as Array<keyof PlayerSkills>).map((key) => (
           <SkillScoreInput
             key={key}
-            label={label}
+            label={t(`skills.${key}`)}
             value={skillRatings[key]}
             onChange={(value) => setSkillRatings((current) => ({ ...current, [key]: value }))}
           />
@@ -702,18 +757,19 @@ function ReviewComposer({
       </View>
       <SpotlightCta
         compact
-        label={busy ? "Publicando..." : existing ? "Actualizar valoración" : "Publicar valoración"}
+        label={busy ? t("room.review.publishing") : existing ? t("room.review.update") : t("room.review.publish")}
         disabled={busy || stars === 0 || !targetId}
         onPress={() => onSubmit(targetId, stars, skillRatings)}
       />
       <Text style={{ ...typography.footnote, color: colors.textTertiary, textAlign: "center" }}>
-        Una valoración por persona y partido · solo participantes.
+        {t("room.review.rule")}
       </Text>
     </View>
   );
 }
 
 function SkillScoreInput({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  const { t } = useI18n();
   return (
     <View style={{ gap: 2 }}>
       <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
@@ -728,7 +784,7 @@ function SkillScoreInput({ label, value, onChange }: { label: string; value: num
             key={score}
             accessibilityRole="button"
             accessibilityState={{ selected: score === value }}
-            accessibilityLabel={`${label}: ${score} de 10`}
+            accessibilityLabel={t("room.review.scoreA11y", { skill: label, score })}
             onPress={() => {
               onChange(score);
               haptic("select");
@@ -741,7 +797,7 @@ function SkillScoreInput({ label, value, onChange }: { label: string; value: num
               borderWidth: 1,
               flex: 1,
               justifyContent: "center",
-              minHeight: 32
+              minHeight: 44
             }}
           >
             <Text style={{ ...typography.footnote, color: score <= value ? colors.neon : colors.textTertiary, fontSize: 10, fontWeight: "800" }}>
@@ -755,10 +811,11 @@ function SkillScoreInput({ label, value, onChange }: { label: string; value: num
 }
 
 function ReviewList({ room, currentPlayerId }: { room: MatchRoom; currentPlayerId?: string }) {
+  const { t } = useI18n();
   if (room.reviews.length === 0) {
     return (
       <Text style={{ ...typography.footnote, color: colors.textTertiary, textAlign: "center" }}>
-        Aún no hay reseñas de este partido.
+        {t("room.review.empty")}
       </Text>
     );
   }
@@ -782,7 +839,7 @@ function ReviewList({ room, currentPlayerId }: { room: MatchRoom; currentPlayerI
             <Avatar name={review.authorName} size={30} />
             <Text style={{ ...typography.caption, color: colors.textPrimary, flex: 1, fontWeight: "700" }}>
               {review.authorName}
-              {review.authorId === currentPlayerId ? " (tú)" : ""}
+              {review.authorId === currentPlayerId ? t("ranking.youSuffix") : ""}
               <Text style={{ color: colors.textTertiary }}> → {review.targetName}</Text>
             </Text>
             <StarRating value={review.stars} size={15} gap={2} />
@@ -813,8 +870,9 @@ export function MatchRoomSheet({
   const [busy, setBusy] = React.useState<"report" | "validate" | "dispute" | "review" | null>(null);
   const [sharing, setSharing] = React.useState(false);
   const resultCardRef = React.useRef<ViewShotRef>(null);
+  const { t, lang } = useI18n();
   const a = roomAffordances(room, currentPlayerId);
-  const meta = STATUS_META[room.status];
+  const meta = statusMeta(room.status, t);
 
   const run = async (
     kind: NonNullable<typeof busy>,
@@ -827,7 +885,7 @@ export function MatchRoomSheet({
       haptic(okHaptic);
       onRoomChange(updated);
     } catch (error) {
-      Alert.alert("No se pudo completar", error instanceof Error ? error.message : "Intenta de nuevo.");
+      Alert.alert(t("room.error.title"), error instanceof Error && error.message ? error.message : t("room.error.retry"));
     } finally {
       setBusy(null);
     }
@@ -837,12 +895,12 @@ export function MatchRoomSheet({
     <View style={{ gap: spacing.lg }}>
       {/* Header */}
       <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
-        <View style={{ gap: 2 }}>
-          <Text style={{ ...broadcast.jersey, color: colors.court, fontSize: 12, letterSpacing: 2 }}>
-            SALA DEL PARTIDO
+        <View style={{ flex: 1, gap: 2, paddingRight: spacing.sm }}>
+          <Text accessibilityRole="header" style={{ ...broadcast.jersey, color: colors.court, fontSize: 12, letterSpacing: 2 }}>
+            {t("room.title")}
           </Text>
           <Text style={{ ...typography.footnote, color: colors.textSecondary }}>
-            {matchDate(room.playedAt)} · {clubName ?? "Club"} · {formatLabel(room.format)}
+            {matchMeta(room, clubName, t, lang)}
           </Text>
         </View>
         <View
@@ -873,7 +931,7 @@ export function MatchRoomSheet({
             <ResultShareCard room={room} clubName={clubName} />
           </ViewShot>
           <SpotlightCta
-            label={sharing ? "Preparando imagen..." : "Compartir resultado"}
+            label={sharing ? t("room.share.preparing") : t("room.share.cta")}
             disabled={sharing}
             icon={<Icon name="send" size={16} color={colors.textOnBall as string} />}
             onPress={async () => {
@@ -884,13 +942,13 @@ export function MatchRoomSheet({
                 const score = room.result?.sets.map((set) => `${set.a}-${set.b}`).join(", ") ?? "";
                 await shareMatchResultImage(uri, `${room.teamA.playerNames.join(" + ")} vs ${room.teamB.playerNames.join(" + ")} · ${score}`);
               } catch (error) {
-                Alert.alert("No se pudo compartir", error instanceof Error ? error.message : "Inténtalo de nuevo.");
+                Alert.alert(t("room.share.errorTitle"), error instanceof Error && error.message ? error.message : t("room.error.retry"));
               } finally {
                 setSharing(false);
               }
             }}
           />
-          <Text style={{ ...typography.footnote, color: colors.textSecondary, textAlign: "center" }}>Imagen 4:5 lista para Instagram, WhatsApp y otras redes.</Text>
+          <Text style={{ ...typography.footnote, color: colors.textSecondary, textAlign: "center" }}>{t("room.share.hint")}</Text>
         </View>
       ) : null}
 
@@ -901,7 +959,7 @@ export function MatchRoomSheet({
         a.canReport ? (
           <>
             {room.status === "disputed" ? (
-              <DisputeBanner text="El rival disputó el marcador. Corrígelo y vuelve a enviarlo." />
+              <DisputeBanner text={t("room.dispute.fix")} />
             ) : null}
             <ResultEditor
               room={room}
@@ -913,41 +971,43 @@ export function MatchRoomSheet({
           </>
         ) : (
           <WaitingHint
-            text={`El capitán (${captainNames(room)}) registra el marcador. Te avisaremos para validarlo.`}
+            text={t("room.waiting.captain", { names: captainNames(room, t("room.or")) })}
           />
         )
       ) : null}
 
       {room.status === "disputed" && !a.canReport ? (
-        <DisputeBanner text="Marcador en disputa — el capitán que lo registró debe corregirlo." />
+        <DisputeBanner text={t("room.dispute.waiting")} />
       ) : null}
 
       {room.status === "awaiting_validation" ? (
         a.canValidate ? (
           <Animated.View entering={FadeInDown.springify().damping(18)} style={{ gap: spacing.sm }}>
             <Text style={{ ...typography.body, color: colors.textSecondary, fontSize: 14, textAlign: "center" }}>
-              {room.result?.reportedByName} registró este marcador. ¿Es correcto?
+              {t("room.validate.question", { name: room.result?.reportedByName ?? "" })}
             </Text>
             <SpotlightCta
-              label={busy === "validate" ? "Confirmando..." : "Confirmar resultado"}
+              label={busy === "validate" ? t("room.validate.confirming") : t("room.validate.confirm")}
               disabled={busy !== null}
               icon={<Icon name="check-badge" size={16} color={colors.textOnBall as string} />}
               onPress={() => run("validate", () => validateResult(room.id, currentPlayerId ?? ""))}
             />
             <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy !== null }}
               disabled={busy !== null}
               onPress={() =>
                 run("dispute", () => disputeResult(room.id, currentPlayerId ?? ""), "warning")
               }
-              style={{ alignItems: "center", paddingVertical: spacing.sm }}
+              style={{ alignItems: "center", justifyContent: "center", minHeight: 44, paddingVertical: spacing.sm }}
             >
               <Text style={{ ...typography.caption, color: colors.danger, fontWeight: "700" }}>
-                {busy === "dispute" ? "Enviando..." : "No es correcto — disputar"}
+                {busy === "dispute" ? t("matches.join.sending") : t("room.validate.dispute")}
               </Text>
             </Pressable>
           </Animated.View>
         ) : (
-          <WaitingHint text="Esperando que alguien del equipo rival confirme el marcador…" />
+          <WaitingHint text={t("room.waiting.rival")} />
         )
       ) : null}
 
@@ -957,7 +1017,7 @@ export function MatchRoomSheet({
           <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
             <View style={{ backgroundColor: colors.courtLine, flex: 1, height: 1 }} />
             <Text style={{ ...broadcast.jersey, color: colors.textSecondary, fontSize: 11, letterSpacing: 1.6 }}>
-              RESEÑAS DEL PARTIDO
+              {t("room.review.title")}
             </Text>
             <View style={{ backgroundColor: colors.courtLine, flex: 1, height: 1 }} />
           </View>
@@ -977,8 +1037,12 @@ export function MatchRoomSheet({
         </View>
       ) : null}
 
-      <Pressable onPress={onClose} style={{ alignItems: "center", paddingVertical: spacing.xs }}>
-        <Text style={{ ...typography.caption, color: colors.textSecondary, fontWeight: "700" }}>Cerrar</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onClose}
+        style={{ alignItems: "center", justifyContent: "center", minHeight: 44, paddingVertical: spacing.xs }}
+      >
+        <Text style={{ ...typography.caption, color: colors.textSecondary, fontWeight: "700" }}>{t("common.close")}</Text>
       </Pressable>
     </View>
   );
@@ -1020,13 +1084,13 @@ function DisputeBanner({ text }: { text: string }) {
   );
 }
 
-function captainNames(room: MatchRoom) {
+function captainNames(room: MatchRoom, joiner: string) {
   const captains: string[] = [];
   const indexA = room.teamA.playerIds.indexOf(room.teamA.captainId);
   if (indexA >= 0) captains.push(room.teamA.playerNames[indexA]);
   const indexB = room.teamB.playerIds.indexOf(room.teamB.captainId);
   if (indexB >= 0) captains.push(room.teamB.playerNames[indexB]);
-  return captains.join(" o ");
+  return captains.filter(Boolean).join(` ${joiner} `);
 }
 
 // ---------------------------------------------------------------------------
@@ -1046,18 +1110,19 @@ export function MatchRoomCard({
   index?: number;
   onOpen: (room: MatchRoom) => void;
 }) {
+  const { t, lang } = useI18n();
   const a = roomAffordances(room, currentPlayerId);
-  const meta = STATUS_META[room.status];
+  const meta = statusMeta(room.status, t);
   const line = scoreLine(room);
   const stars = averageStars(room.reviews);
 
   const ctaLabel =
     a.pendingAction === "report"
-      ? "Registrar resultado"
+      ? t("room.card.report")
       : a.pendingAction === "validate"
-        ? "Validar resultado"
+        ? t("matches.validate.title")
         : a.pendingAction === "review"
-          ? "Calificar partido"
+          ? t("room.card.review")
           : null;
 
   const youWon =
@@ -1065,7 +1130,7 @@ export function MatchRoomCard({
 
   return (
     <BallDrop delay={index * 70}>
-      <Pressable onPress={() => onOpen(room)}>
+      <Pressable accessibilityRole="button" onPress={() => onOpen(room)}>
         <Card
           variant="elevated"
           style={{
@@ -1074,8 +1139,8 @@ export function MatchRoomCard({
           }}
         >
           <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ ...typography.footnote, color: colors.textTertiary }}>
-              {matchDate(room.playedAt)} · {clubName ?? "Club"} · {formatLabel(room.format)}
+            <Text numberOfLines={2} style={{ ...typography.footnote, color: colors.textTertiary, flex: 1, paddingRight: spacing.sm }}>
+              {matchMeta(room, clubName, t, lang)}
             </Text>
             <View
               style={{
@@ -1123,7 +1188,7 @@ export function MatchRoomCard({
                         fontWeight: "800"
                       }}
                     >
-                      {youWon ? "Victoria" : a.side ? "Derrota" : "Cerrado"}
+                      {youWon ? t("room.card.win") : a.side ? t("room.card.loss") : t("room.step.closed")}
                     </Text>
                   </View>
                 ) : null}
@@ -1135,8 +1200,10 @@ export function MatchRoomCard({
             <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
               <StarRating value={stars} size={14} gap={2} />
               <Text style={{ ...typography.footnote, color: colors.textSecondary }}>
-                {stars.toFixed(1)} · {room.reviews.length}{" "}
-                {room.reviews.length === 1 ? "reseña" : "reseñas"}
+                {stars.toFixed(1)} ·{" "}
+                {room.reviews.length === 1
+                  ? t("room.review.countOne")
+                  : t("room.review.countMany", { count: room.reviews.length })}
               </Text>
             </View>
           ) : null}
@@ -1146,7 +1213,7 @@ export function MatchRoomCard({
           ) : (
             <View style={{ alignItems: "center", flexDirection: "row", gap: 4, justifyContent: "flex-end" }}>
               <Text style={{ ...typography.footnote, color: colors.textSecondary, fontWeight: "600" }}>
-                Ver sala
+                {t("room.card.open")}
               </Text>
               <Icon name="chevron-right" size={12} color={colors.textSecondary as string} />
             </View>

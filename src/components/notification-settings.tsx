@@ -24,6 +24,7 @@ export function GeneralSettings() {
         value={t("settings.general.soundHint")}
         trailing={
           <Switch
+            accessibilityLabel={t("settings.general.sound")}
             trackColor={{ false: colors.borderStrong as string, true: colors.neon as string }}
             thumbColor="#fff"
             value={prefs.sound}
@@ -46,6 +47,7 @@ export function NotificationSettings() {
 
   const toggle = (key: "teamSeeking" | "matchInterest" | "autoMatch") => (
     <Switch
+      accessibilityLabel={t(`settings.notifications.${key}`)}
       trackColor={{ false: colors.borderStrong as string, true: colors.neon as string }}
       thumbColor="#fff"
       value={prefs[key]}

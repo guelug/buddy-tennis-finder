@@ -1,6 +1,7 @@
 import * as React from "react";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSequence,
   withTiming,
@@ -48,12 +49,20 @@ export function BallBounce({
   play = true,
   style
 }: BallBounceProps) {
-  const translateY = useSharedValue(play ? -dropDistance : 0);
+  // Reduce Motion: el contenido aparece ya asentado, sin caída ni rebote.
+  const reduceMotion = useReducedMotion();
+  const translateY = useSharedValue(play && !reduceMotion ? -dropDistance : 0);
   const scaleX = useSharedValue(1);
   const scaleY = useSharedValue(1);
 
   React.useEffect(() => {
     if (!play) return;
+    if (reduceMotion) {
+      translateY.value = 0;
+      scaleX.value = 1;
+      scaleY.value = 1;
+      return;
+    }
 
     // Fase 1: caída con gravedad (ease-in acelerando).
     // Fase 2: impacto — squash & stretch simultáneo.
@@ -101,7 +110,7 @@ export function BallBounce({
         withSpring(1, { damping: 16, stiffness: 320 })
       )
     );
-  }, [play, delay, dropDistance, squash, translateY, scaleX, scaleY]);
+  }, [play, delay, dropDistance, squash, translateY, scaleX, scaleY, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
@@ -129,10 +138,16 @@ export function BallDrop({
   delay?: number;
   style?: React.ComponentProps<typeof Animated.View>["style"];
 }) {
-  const translateY = useSharedValue(-16);
-  const scale = useSharedValue(0.92);
+  const reduceMotion = useReducedMotion();
+  const translateY = useSharedValue(reduceMotion ? 0 : -16);
+  const scale = useSharedValue(reduceMotion ? 1 : 0.92);
 
   React.useEffect(() => {
+    if (reduceMotion) {
+      translateY.value = 0;
+      scale.value = 1;
+      return;
+    }
     const ease = Easing.bezier(0.55, 0, 0.85, 0.3);
     translateY.value = withDelay(
       delay,
@@ -148,7 +163,7 @@ export function BallDrop({
         withSpring(1, { damping: 14, stiffness: 320 })
       )
     );
-  }, [delay, translateY, scale]);
+  }, [delay, translateY, scale, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(
     () => ({
@@ -166,13 +181,19 @@ export function BallDrop({
  */
 export function useServeTrigger() {
   const serve = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
 
   const fire = React.useCallback(() => {
+    if (reduceMotion) {
+      // Sin trayectoria de saque: el estado final se aplica de golpe.
+      serve.value = 1;
+      return;
+    }
     serve.value = withSequence(
       withTiming(0, { duration: 0 }),
       withSpring(1, motion.serve)
     );
-  }, [serve]);
+  }, [serve, reduceMotion]);
 
   return { serve, fire };
 }

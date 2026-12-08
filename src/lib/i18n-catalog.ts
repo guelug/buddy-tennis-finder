@@ -19,6 +19,7 @@ export const languageCodes = [
   "ko",
   "ja",
   "zh-CN",
+  "es",
   "es-GT",
   "de",
   "pt-BR",
@@ -36,6 +37,7 @@ export const SUPPORTED_LANGUAGES: ReadonlyArray<{ code: LanguageCode; label: str
   { code: "ko", label: "한국어" },
   { code: "ja", label: "日本語" },
   { code: "zh-CN", label: "简体中文" },
+  { code: "es", label: "Español (España)" },
   { code: "es-GT", label: "Español (Guatemala)" },
   { code: "de", label: "Deutsch" },
   { code: "pt-BR", label: "Português (Brasil)" },
@@ -50,6 +52,7 @@ export const DICTIONARIES: Record<LanguageCode, Dictionary> = {
   ko,
   ja,
   "zh-CN": zhCN,
+  es,
   "es-GT": esGT,
   de,
   "pt-BR": ptBR,
@@ -77,6 +80,9 @@ export function normalizeLanguageCode(value: unknown): LanguageCode | null {
   const normalized = value.trim().replace(/_/g, "-");
   const exact = languageCodes.find((code) => code.toLowerCase() === normalized.toLowerCase());
   if (exact) return exact;
+  // Spain gets the peninsular catalog (tú/vosotros); every other Spanish
+  // region keeps the Latin American one (es-GT), as before.
+  if (/^es-ES(-|$)/i.test(normalized)) return "es";
   return baseLanguageAliases[normalized.split("-")[0].toLowerCase()] ?? null;
 }
 

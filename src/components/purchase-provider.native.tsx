@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { PropsWithChildren } from "react";
 import { Platform } from "react-native";
-import { ErrorCode, useIAP } from "expo-iap";
+import { useIAP } from "expo-iap";
 // `ExpoPurchaseError` es el que entregan los callbacks del hook; el
 // `PurchaseError` de la raíz declara `code` como obligatorio y no encaja.
 import type { ExpoPurchaseError, Purchase } from "expo-iap";
@@ -20,6 +20,11 @@ import {
   type PurchaseIntent,
   type PurchaseOutcome
 } from "@/lib/purchase-intents";
+import {
+  isPurchaseAwaitingApproval,
+  isPurchaseCancelled,
+  purchaseErrorDisposition
+} from "@/lib/purchase-error-policy";
 import type { CoachAd, PrivateLeagueInput } from "@/types";
 import { iapAccountTokenForUid } from "@/lib/iap-account-token";
 import { verifyApplePurchase, verifyAndroidPurchase } from "@/lib/secure-backend";
@@ -96,6 +101,10 @@ function ConnectedPurchaseProvider({ children }: PropsWithChildren) {
       if (!active) return;
       setIntents(stored);
       setIntentsLoaded(true);
+    }).catch(() => {
+      // Si el almacenamiento local falla, no bloqueamos la recuperación de
+      // compras de esta sesión: seguimos sin intents guardados.
+      if (active) setIntentsLoaded(true);
     });
     return () => { active = false; };
   }, [user?.uid]);
@@ -176,21 +185,27 @@ function ConnectedPurchaseProvider({ children }: PropsWithChildren) {
     const productId = currentPurchaseError.productId || activeProductId;
     if (!productId) return;
     const intent = intents.find((item) => item.productId === productId && item.ownerId === user.uid);
-    if (currentPurchaseError.code === ErrorCode.AlreadyOwned) {
+    const disposition = purchaseErrorDisposition(currentPurchaseError.code);
+    if (disposition === "recover") {
       setOutcome({ kind: productId === PRIVATE_LEAGUE_PRODUCT.id ? "league" : "coach", productId, status: "recovering", adId: intent?.kind === "coach" ? intent.adId : undefined, intentCreatedAt: intent?.createdAt, message: "Recuperando la compra anterior…", occurredAt: Date.now() });
       void getAvailablePurchases();
       return;
     }
     const kind = productId === PRIVATE_LEAGUE_PRODUCT.id ? "league" : "coach";
-    void forgetIntent(user.uid, productId);
-    const cancelled = currentPurchaseError.code === ErrorCode.UserCancelled;
+    // Solo se borra el intent si es seguro que no habrá transacción. Con un
+    // error no terminal (red, pago pendiente o diferido) la tienda puede
+    // cobrar más tarde y el intent es lo que permite entregar esa compra.
+    if (disposition === "forget") void forgetIntent(user.uid, productId);
+    const cancelled = isPurchaseCancelled(currentPurchaseError.code);
+    const awaitingApproval = isPurchaseAwaitingApproval(currentPurchaseError.code);
     setOutcome({
       kind,
       productId,
       status: cancelled ? "cancelled" : "error",
       adId: intent?.kind === "coach" ? intent.adId : undefined,
       intentCreatedAt: intent?.createdAt,
-      message: cancelled ? undefined : currentPurchaseError.message,
+      // Sin mensaje, el checkout enseña su texto traducido de «pago pendiente».
+      message: cancelled || awaitingApproval ? undefined : currentPurchaseError.message,
       occurredAt: Date.now()
     });
   }, [currentPurchaseError, activeProductId, user?.uid, intents, forgetIntent, getAvailablePurchases]);
@@ -201,8 +216,15 @@ function ConnectedPurchaseProvider({ children }: PropsWithChildren) {
     setIntents((current) => [...current.filter((item) => item.productId !== intent.productId), intent]);
     setActiveProductId(intent.productId);
     setOutcome(null);
+    let appAccountToken: string;
     try {
-      const appAccountToken = await iapAccountTokenForUid(intent.ownerId);
+      appAccountToken = await iapAccountTokenForUid(intent.ownerId);
+    } catch (error) {
+      // La tienda aún no ha recibido nada: no puede existir transacción.
+      await forgetIntent(intent.ownerId, intent.productId);
+      throw error;
+    }
+    try {
       await requestPurchase({
         request: Platform.OS === "ios"
           ? { apple: { sku: intent.productId, appAccountToken } }
@@ -211,11 +233,12 @@ function ConnectedPurchaseProvider({ children }: PropsWithChildren) {
       });
     } catch (error) {
       const code = (error as { code?: string })?.code;
-      if (code === ErrorCode.AlreadyOwned) {
+      const disposition = purchaseErrorDisposition(code);
+      if (disposition === "recover") {
         void getAvailablePurchases();
         return intent.createdAt;
       }
-      await forgetIntent(intent.ownerId, intent.productId);
+      if (disposition === "forget") await forgetIntent(intent.ownerId, intent.productId);
       throw error;
     }
     return intent.createdAt;

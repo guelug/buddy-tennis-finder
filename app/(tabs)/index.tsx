@@ -405,7 +405,7 @@ function RivalRadarDashboard({
               }
               fullWidth={false}
               onPress={() => state.setPublishOpen(true)}
-              style={{ height: 38, minWidth: 118 }}
+              style={{ height: 44, minWidth: 118 }}
             />
           </View>
           <View style={{ gap: spacing.sm }}>
@@ -444,7 +444,7 @@ function RivalRadarDashboard({
                 variant="outline"
                 fullWidth={false}
                 onPress={() => setShowAll((value) => !value)}
-                style={{ height: 38 }}
+                style={{ height: 44 }}
               />
             ) : null}
           </View>
@@ -669,7 +669,7 @@ function OpenProposalCard({
               ) : null}
             </View>
             <Text style={{ ...typography.caption, color: colors.textSecondary }}>
-              {formatReservation(proposal)} · {t("common.court").replace("{court}", String(proposal.court))} · {formatAcceptedLevels(proposal)} · {formatLabel(proposal.format)}
+              {formatReservation(proposal, lang)} · {t("common.court").replace("{court}", String(proposal.court))} · {formatAcceptedLevels(proposal, t)} · {formatLabel(proposal.format, t)}
             </Text>
             {proposal.message ? (
               <Text style={{ ...typography.footnote, color: colors.textTertiary }} numberOfLines={2}>
@@ -705,7 +705,7 @@ function OpenProposalRow({
   onAccept: () => void;
 }) {
   const { isLight } = useThemeMode();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <View
       style={{
@@ -753,7 +753,7 @@ function OpenProposalRow({
           ) : null}
         </View>
         <Text style={{ ...typography.footnote, color: colors.textSecondary }} numberOfLines={1}>
-          {formatReservation(proposal)} · {t("common.court").replace("{court}", String(proposal.court))} · {formatAcceptedLevels(proposal)}
+          {formatReservation(proposal, lang)} · {t("common.court").replace("{court}", String(proposal.court))} · {formatAcceptedLevels(proposal, t)}
         </Text>
       </View>
       <PrimaryButton
@@ -761,7 +761,7 @@ function OpenProposalRow({
         fullWidth={false}
         disabled={accepting || requested}
         onPress={onAccept}
-        style={{ minWidth: 112, height: 42 }}
+        style={{ minWidth: 112, height: 44 }}
       />
     </View>
   );
@@ -776,7 +776,6 @@ function useDiscoverState() {
   const { t } = useI18n();
   const params = useLocalSearchParams<{ publish?: string }>();
   const latestRequest = useRef(0);
-  const handledPublishParam = useRef(false);
   const [candidates, setCandidates] = useState<MatchCandidate[]>([]);
   const [allPlayers, setAllPlayers] = useState<Player[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -793,9 +792,11 @@ function useDiscoverState() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (params.publish === "1" && currentPlayer && !handledPublishParam.current) {
-      handledPublishParam.current = true;
+    // Se consume el parámetro: si se quedaba en la ruta, el acceso «Publicar»
+    // de Inicio solo abría el formulario la primera vez.
+    if (params.publish === "1" && currentPlayer) {
       setPublishOpen(true);
+      router.setParams({ publish: undefined });
     }
   }, [currentPlayer, params.publish]);
 
@@ -815,7 +816,7 @@ function useDiscoverState() {
 
   useEffect(() => {
     loadCandidates()
-      .catch((error: unknown) => setLoadError(describeError(error)))
+      .catch((error: unknown) => setLoadError(describeError(error, t)))
       .finally(() => setLoaded(true));
   }, [preferences]);
 
@@ -827,7 +828,7 @@ function useDiscoverState() {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     } catch (error: unknown) {
-      setLoadError(describeError(error));
+      setLoadError(describeError(error, t));
     } finally {
       setSearching(false);
     }
@@ -845,7 +846,7 @@ function useDiscoverState() {
         format: "singles",
         division: currentPlayer.level,
         acceptedLevels: input.acceptedLevels,
-        message: (input.message.trim() || defaultPublishMessage(input, clubs)).slice(0, 280)
+        message: (input.message.trim() || defaultPublishMessage(input, clubs, t)).slice(0, 280)
       });
       setPublishOpen(false);
       if (process.env.EXPO_OS === "ios") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -861,9 +862,11 @@ function useDiscoverState() {
           t("notifications.toast.team_seeking").replace("{name}", currentPlayer.name)
         );
       }
-      await loadCandidates();
+      // El partido ya está publicado: un fallo al recargar no debe anunciarse
+      // como «no se pudo publicar» (invitaba a duplicarlo).
+      await loadCandidates().catch((reloadError: unknown) => setLoadError(describeError(reloadError, t)));
     } catch (error) {
-      Alert.alert(t("rivals.alert.publishFailed"), describeError(error));
+      Alert.alert(t("rivals.alert.publishFailed"), describeError(error, t));
     }
   };
 
@@ -886,7 +889,7 @@ function useDiscoverState() {
         });
       }
     } catch (error) {
-      Alert.alert(t("matches.alert.requestFailed"), describeError(error));
+      Alert.alert(t("matches.alert.requestFailed"), describeError(error, t));
     } finally {
       setAcceptingId(null);
     }
@@ -939,7 +942,9 @@ function useDiscoverState() {
     searching,
     searchCandidates,
     /** Recarga para pull-to-refresh (sin el delay teatral de searchCandidates). */
-    refresh: () => loadCandidates(),
+    refresh: async () => {
+      await loadCandidates().catch((error: unknown) => setLoadError(describeError(error, t)));
+    },
     preferences,
     setPreferences,
     toggleFormat,
@@ -1218,7 +1223,7 @@ function CandidateNameSearch({ value, onChange, compact = false }: { value: stri
           value={value}
         />
         {value ? (
-          <Pressable accessibilityLabel={t("rivals.search.clear")} hitSlop={8} onPress={() => onChange("")}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("rivals.search.clear")} hitSlop={14} onPress={() => onChange("")}>
             <Icon name="close" size={17} color={colors.textSecondary as string} />
           </Pressable>
         ) : null}
@@ -1289,19 +1294,23 @@ function buildFilterGroups(state: ReturnType<typeof useDiscoverState>, t: (key: 
 // Helpers
 // ---------------------------------------------------------------------------
 
-function formatLabel(format: MatchFormat) {
-  return format === "singles" ? "Singles" : format === "doubles" ? "Dobles" : "Mixto";
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+function formatLabel(format: MatchFormat, t: Translate) {
+  return t(`onboarding.format.${format === "singles" ? "singles" : format === "doubles" ? "doubles" : "mixed"}`);
 }
 
-function formatReservation(proposal: MatchProposal) {
+function formatReservation(proposal: MatchProposal, lang: string) {
   const date = new Date(proposal.startsAt);
-  const day = date.toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "short" });
-  return `${day} · ${proposal.reservationTime.replace("-", "–")}`;
+  const time = proposal.reservationTime.replace("-", "–");
+  if (!Number.isFinite(date.getTime())) return time;
+  const day = date.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "short" });
+  return `${day} · ${time}`;
 }
 
-function formatAcceptedLevels(proposal: MatchProposal) {
+function formatAcceptedLevels(proposal: MatchProposal, t: Translate) {
   const levels = proposal.acceptedLevels?.length ? proposal.acceptedLevels : [proposal.division];
-  return `Niveles ${levels.map(levelLabel).join(", ")}`;
+  return t("rivals.open.levels", { levels: levels.map(levelLabel).join(", ") });
 }
 
 function toLocalDateInput(date: Date) {
@@ -1362,12 +1371,12 @@ function validatePublishInput(input: PublishInput, clubs: Club[], t: (key: strin
   if (message) throw new Error(message);
 }
 
-function defaultPublishMessage(input: PublishInput, clubs: Club[]) {
-  const club = clubs.find((c) => c.id === input.clubId)?.name ?? "mi club";
-  return `Reservé la cancha ${input.court} de ${input.startTime} a ${input.endTime} en ${club}. ¿Alguien se anima?`;
+function defaultPublishMessage(input: PublishInput, clubs: Club[], t: Translate) {
+  const club = clubs.find((c) => c.id === input.clubId)?.name ?? t("rivals.form.myClub");
+  return t("rivals.form.defaultMessage", { court: input.court, start: input.startTime, end: input.endTime, club });
 }
 
-function describeError(error: unknown) {
-  if (error instanceof Error) return error.message;
-  return "Intenta de nuevo en unos momentos.";
+function describeError(error: unknown, t: (key: string) => string) {
+  if (error instanceof Error && error.message) return error.message;
+  return t("onboarding.error.retryFallback");
 }

@@ -31,17 +31,29 @@ function backendUrl(path: string): string {
 async function authenticatedPost<T>(path: string, body: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const user = auth.currentUser;
   if (!user) throw new Error("La sesión ha caducado.");
-  await ensureAppCheckReady();
-  const appCheck = await appCheckReady;
-  if (!appCheck) throw new Error("No se pudo validar esta instalación.");
-
-  const [idToken, appCheckToken] = await Promise.all([
-    user.getIdToken(),
-    getToken(appCheck)
-  ]);
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutError = () => new Error("La operación está tardando demasiado. Vuelve a intentarlo.");
+  let rejectOnTimeout: (reason: Error) => void = () => {};
+  const timedOut = new Promise<never>((_, reject) => { rejectOnTimeout = reject; });
+  // Evita un rechazo sin manejar si la carrera ya terminó cuando vence el plazo.
+  timedOut.catch(() => {});
+  const timeout = setTimeout(() => {
+    controller.abort();
+    rejectOnTimeout(timeoutError());
+  }, timeoutMs);
   try {
+    // El plazo cubre también App Check y los tokens: si se colgaban, la compra
+    // o el borrado de cuenta quedaban en «Verificando…» sin fin.
+    const { idToken, appCheckToken } = await Promise.race([
+      (async () => {
+        await ensureAppCheckReady();
+        const appCheck = await appCheckReady;
+        if (!appCheck) throw new Error("No se pudo validar esta instalación.");
+        const [id, check] = await Promise.all([user.getIdToken(), getToken(appCheck)]);
+        return { idToken: id, appCheckToken: check };
+      })(),
+      timedOut
+    ]);
     const response = await fetch(backendUrl(path), {
       method: "POST",
       headers: {
@@ -58,9 +70,7 @@ async function authenticatedPost<T>(path: string, body: unknown, timeoutMs = REQ
     }
     return result as T;
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new Error("La operación está tardando demasiado. Vuelve a intentarlo.");
-    }
+    if (error instanceof Error && error.name === "AbortError") throw timeoutError();
     throw error;
   } finally {
     clearTimeout(timeout);

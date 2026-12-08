@@ -16,8 +16,11 @@ import { getReviewsForPlayer } from "@/lib/match-room";
 import { players as seedPlayers } from "@/data/seed";
 import { isFirebaseConfigured } from "@/../firebase.config";
 import { levelLabel } from "@/lib/matching";
-import { openInWaze } from "@/lib/waze";
+import { openInWaze, wazeMessages } from "@/lib/waze";
+import { displayDay } from "@/lib/display-day";
+import { ReportLink } from "@/components/report-link";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/firebase-auth";
 import { colors, radii, shadows, spacing, typography } from "@/theme";
 import { Club, MatchReview, Player } from "@/types";
 
@@ -36,6 +39,7 @@ function findLocalPlayer(id: string): Player | null {
 export default function PublicPlayerProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
+  const { user } = useAuth();
   const [player, setPlayer] = useState<Player | null>(null);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [reviews, setReviews] = useState<MatchReview[]>([]);
@@ -138,7 +142,7 @@ export default function PublicPlayerProfile() {
         <GlassPanel>
           <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("player.clubs")}</Text>
           {playerClubs.map((club) => (
-            <Pressable key={club.id} onPress={() => openInWaze(club.latitude, club.longitude, club.name)} style={{ alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: spacing.md, paddingVertical: spacing.md }}>
+            <Pressable key={club.id} accessibilityRole="button" accessibilityLabel={`${club.name}. ${t("player.waze")}`} onPress={() => openInWaze(club.latitude, club.longitude, club.name, wazeMessages(t))} style={{ alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", gap: spacing.md, paddingVertical: spacing.md }}>
               <Icon name="building" size={18} color={colors.neon as string} />
               <View style={{ flex: 1 }}><Text style={{ ...typography.bodyEmphasized, color: colors.textPrimary }}>{club.name}</Text><Text style={{ ...typography.footnote, color: colors.textSecondary }}>{club.city} · {t("profile.clubs.courts", { count: club.courts })}</Text></View>
               <WazeLogo size={18} color={colors.court} />
@@ -149,11 +153,14 @@ export default function PublicPlayerProfile() {
         <GlassPanel>
           <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("profile.availability.title")}</Text>
           {player.availability.length ? player.availability.map((slot) => (
-            <View key={slot.day} style={{ alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", justifyContent: "space-between", paddingVertical: spacing.sm }}><Text style={{ ...typography.body, color: colors.textPrimary }}>{slot.day}</Text><Text style={{ ...typography.caption, color: colors.neon }}>{slot.ranges.join(", ")}</Text></View>
+            <View key={slot.day} style={{ alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, flexDirection: "row", justifyContent: "space-between", paddingVertical: spacing.sm }}><Text style={{ ...typography.body, color: colors.textPrimary }}>{displayDay(t, slot.day)}</Text><Text style={{ ...typography.caption, color: colors.neon }}>{(slot.ranges ?? []).join(", ")}</Text></View>
           )) : <Text style={{ ...typography.body, color: colors.textSecondary }}>{t("player.noAvailability")}</Text>}
         </GlassPanel>
 
         <PrimaryButton label={t("player.openMatches")} icon={<Icon name="calendar-plus" size={17} color={colors.textOnBall as string} />} onPress={() => router.replace("/")} />
+        {!player.isDemo && player.id !== user?.uid ? (
+          <ReportLink subject={`Report player ${player.id}`} label={t("report.profile")} />
+        ) : null}
       </ScreenShell>
     </LiveBackground>
   );
@@ -175,7 +182,7 @@ function BackButton() {
         borderWidth: 1,
         flexDirection: "row",
         gap: spacing.xs,
-        minHeight: 40,
+        minHeight: 44,
         paddingHorizontal: spacing.md,
         paddingVertical: spacing.sm
       }}

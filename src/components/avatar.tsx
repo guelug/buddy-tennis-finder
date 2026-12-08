@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Text, View, type ImageSourcePropType } from "react-native";
 import { Image } from "expo-image";
+import { useI18n } from "@/lib/i18n";
 import { colors, radii, typography, useThemeMode } from "@/theme";
 
 type AvatarProps = {
@@ -58,6 +59,7 @@ function colorFor(seed: string) {
  */
 export function Avatar({ name, photoURL, size = 48, backgroundSeed }: AvatarProps) {
   const { isLight } = useThemeMode();
+  const { t } = useI18n();
   const bg = colorFor(backgroundSeed ?? name);
   const source = getAvatarSource(name, photoURL);
   const ringLight = "rgba(255,255,255,0.90)";
@@ -86,7 +88,7 @@ export function Avatar({ name, photoURL, size = 48, backgroundSeed }: AvatarProp
     >
       {source ? (
         <Image
-          accessibilityLabel={`Foto de ${name}`}
+          accessibilityLabel={t("a11y.photoOf", { name })}
           source={source}
           contentFit="cover"
           // Fade-in suave al cargar + caché en disco: las fotos dejan de

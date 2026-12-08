@@ -3,6 +3,7 @@ import { ActivityIndicator } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
@@ -25,8 +26,14 @@ export function SearchCandidatesCta({ loading = false, count, onPress }: SearchC
   const { t } = useI18n();
   const pulse = useSharedValue(1);
   const glow = useSharedValue(1);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
+    // Reduce Motion: sin pulso de llamada de atención.
+    if (reduceMotion) {
+      pulse.value = 1;
+      return;
+    }
     pulse.value = withRepeat(
       withSequence(
         withTiming(1.03, { duration: 900, easing: Easing.inOut(Easing.quad) }),
@@ -35,7 +42,7 @@ export function SearchCandidatesCta({ loading = false, count, onPress }: SearchC
       2,
       false
     );
-  }, [pulse]);
+  }, [pulse, reduceMotion]);
 
   useEffect(() => {
     glow.value = withTiming(loading ? 0 : 1, { duration: 220 });

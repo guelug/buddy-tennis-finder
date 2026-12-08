@@ -20,14 +20,27 @@ export function initCrashReporting() {
     previousHandler?.(error, isFatal);
   });
 
-  const rejectionTracker = require("promise/setimmediate/rejection-tracking");
-  rejectionTracker.enable({
+  const trackerOptions = {
     allRejections: true,
     onUnhandled: (_id: number, error: unknown) => {
       recordCrashlyticsError(crashlytics, error instanceof Error ? error : new Error(String(error)));
     },
     onHandled: () => {}
-  });
+  };
+  const hermes = (globalThis as unknown as {
+    HermesInternal?: { hasPromise?: () => boolean; enablePromiseRejectionTracker?: (options: typeof trackerOptions) => void };
+  }).HermesInternal;
+
+  if (hermes?.hasPromise?.()) {
+    // Con Hermes, React Native usa el Promise nativo y el tracker del polyfill
+    // `promise` no ve ningún rechazo: en release no llegaba nada a Crashlytics.
+    // En desarrollo React Native ya instala su propio tracker (LogBox) y no lo
+    // pisamos.
+    if (!__DEV__) hermes.enablePromiseRejectionTracker?.(trackerOptions);
+    return;
+  }
+  const rejectionTracker = require("promise/setimmediate/rejection-tracking");
+  rejectionTracker.enable(trackerOptions);
 }
 
 export function recordError(error: unknown, context?: string) {

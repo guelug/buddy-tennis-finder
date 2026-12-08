@@ -5,7 +5,7 @@
  *
  * Uso: <WinCelebration visible points={100} playerName="Pedro" onDone={...} />
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Dimensions, Pressable, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -111,13 +111,15 @@ function CoinPoints({ points, visible }: { points: number; visible: boolean }) {
     );
     // Cuenta de puntos animada (el contador corre en JS, barato para 100).
     const start = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
       const elapsed = Date.now() - start;
       const ratio = Math.min(1, elapsed / 800);
       setDisplayed(Math.round(points * ratio));
-      if (ratio < 1) setTimeout(tick, 40);
+      if (ratio < 1) timer = setTimeout(tick, 40);
     };
     tick();
+    return () => { if (timer) clearTimeout(timer); };
   }, [visible, points, rise, scale]);
 
   const style = useAnimatedStyle(() => ({
@@ -155,15 +157,27 @@ export function WinCelebration({
   // mensaje, los puntos y el fundido de entrada se mantienen.
   const reduceMotion = useReducedMotion();
 
+  // Un único cierre: el toque y el temporizador podían llamar a `onDone` dos
+  // veces, o después de desmontar.
+  const closing = useRef(false);
+  const doneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const close = (duration: number) => {
+    if (closing.current) return;
+    closing.current = true;
+    fade.value = withTiming(0, { duration });
+    doneTimer.current = setTimeout(() => onDone?.(), duration + 20);
+  };
+
   useEffect(() => {
     if (visible) {
       fade.value = withTiming(1, { duration: 260 });
       // La celebración dura 3,2 s y se cierra sola (o antes, con un toque).
-      const timer = setTimeout(() => {
-        fade.value = withTiming(0, { duration: 260 });
-        setTimeout(() => onDone?.(), 280);
-      }, 3200);
-      return () => clearTimeout(timer);
+      closing.current = false;
+      const timer = setTimeout(() => close(260), 3200);
+      return () => {
+        clearTimeout(timer);
+        if (doneTimer.current) clearTimeout(doneTimer.current);
+      };
     }
     return undefined;
   }, [visible, fade, onDone]);
@@ -175,10 +189,7 @@ export function WinCelebration({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("matches.win.dismiss")}
-        onPress={() => {
-          fade.value = withTiming(0, { duration: 200 });
-          setTimeout(() => onDone?.(), 220);
-        }}
+        onPress={() => close(200)}
         style={{ alignItems: "center", backgroundColor: "rgba(3,8,5,.78)", flex: 1, justifyContent: "center" }}
       >
         <ConfettiLayer active={visible && !reduceMotion} />

@@ -104,18 +104,29 @@ export default function RecordDoublesScreen() {
     });
   };
 
-  const canSubmit = Boolean(clubId) && Boolean(partnerId) && rivalIds.length === 2 && !busy;
+  // Las horas son texto libre: sin validar, «9:00», «25:00» o un campo vacío
+  // acababan en un RangeError de `toISOString()` mostrado tal cual al usuario.
+  const start = normalizeTime(startTime);
+  const end = normalizeTime(endTime);
+  const startsAtDate = start ? new Date(`${date}T${start}:00`) : null;
+  const timeError = !start || !end || !startsAtDate || !Number.isFinite(startsAtDate.getTime())
+    ? t("rivals.validation.dateTime")
+    : end <= start
+      ? t("rivals.validation.endAfterStart")
+      : null;
+
+  const canSubmit = Boolean(clubId) && Boolean(partnerId) && rivalIds.length === 2 && !timeError && !busy;
 
   const submit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit || !startsAtDate || !start || !end) return;
     setBusy(true);
     try {
-      const startsAt = new Date(`${date}T${startTime}:00`).toISOString();
+      const startsAt = startsAtDate.toISOString();
       await recordDoublesMatch({
         clubId,
         court,
         startsAt,
-        reservationTime: `${startTime}-${endTime}`,
+        reservationTime: `${start}-${end}`,
         partnerId,
         rivalIds,
         message
@@ -136,7 +147,12 @@ export default function RecordDoublesScreen() {
       <LiveBackground overlay={0.58}>
         <View style={{ alignItems: "center", flex: 1, gap: spacing.md, justifyContent: "center", padding: spacing.xl }}>
           <Text style={{ ...typography.body, color: colors.textSecondary, textAlign: "center" }}>{loadError}</Text>
-          <PrimaryButton label={t("common.retry")} variant="outline" fullWidth={false} onPress={() => router.back()} />
+          <PrimaryButton
+            label={t("common.back")}
+            variant="outline"
+            fullWidth={false}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/matches"))}
+          />
         </View>
       </LiveBackground>
     );
@@ -178,6 +194,9 @@ export default function RecordDoublesScreen() {
               <TimeBox label={t("doubles.start")} value={startTime} onChange={setStartTime} />
               <TimeBox label={t("doubles.end")} value={endTime} onChange={setEndTime} />
             </View>
+            {timeError ? (
+              <Text accessibilityLiveRegion="polite" style={{ ...typography.footnote, color: colors.danger }}>{timeError}</Text>
+            ) : null}
             <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.club")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
               {clubs.map((club) => (
@@ -299,11 +318,18 @@ function PersonPicker({
   );
 }
 
+function normalizeTime(value: string) {
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(value.trim());
+  return match ? `${match[1].padStart(2, "0")}:${match[2]}` : null;
+}
+
 function TimeBox({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const invalid = normalizeTime(value) === null;
   return (
     <View style={{ flex: 1, gap: 3 }}>
       <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         value={value}
         onChangeText={onChange}
         placeholder="10:00"
@@ -313,10 +339,11 @@ function TimeBox({ label, value, onChange }: { label: string; value: string; onC
         style={{
           ...typography.body,
           backgroundColor: colors.surface,
-          borderColor: colors.border,
+          borderColor: invalid ? colors.danger : colors.border,
           borderRadius: radii.sm,
           borderWidth: 1,
           color: colors.textPrimary as string,
+          minHeight: 44,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.sm
         }}

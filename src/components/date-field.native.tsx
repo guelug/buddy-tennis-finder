@@ -3,7 +3,7 @@ import { Platform, Pressable, Text } from "react-native";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { Icon } from "@/components/icon";
 import { useI18n } from "@/lib/i18n";
-import { colors, radii, spacing, typography } from "@/theme";
+import { colors, radii, spacing, typography, useThemeMode } from "@/theme";
 import type { DateFieldProps } from "./date-field";
 
 function parseDate(value: string) {
@@ -21,6 +21,7 @@ function serializeDate(date: Date) {
 
 export function DateField({ value, onChange, minimumDate }: DateFieldProps) {
   const { t, locale } = useI18n();
+  const { isLight } = useThemeMode();
   const [open, setOpen] = useState(false);
   const selectedDate = useMemo(() => parseDate(value), [value]);
 
@@ -47,7 +48,10 @@ export function DateField({ value, onChange, minimumDate }: DateFieldProps) {
       <Pressable
         accessibilityLabel={t("date.picker.a11y")}
         accessibilityRole="button"
-        onPress={() => setOpen(true)}
+        accessibilityState={{ expanded: open }}
+        accessibilityValue={{ text: formattedDate }}
+        // El calendario inline de iOS no se cerraba nunca: ahora el campo lo pliega.
+        onPress={() => setOpen((value) => (Platform.OS === "ios" ? !value : true))}
         style={({ pressed }) => ({
           alignItems: "center",
           backgroundColor: pressed ? colors.courtLight : colors.surface,
@@ -69,6 +73,10 @@ export function DateField({ value, onChange, minimumDate }: DateFieldProps) {
       {open ? (
         <DateTimePicker
           display={Platform.OS === "ios" ? "inline" : "calendar"}
+          // El tema de la app puede no coincidir con el del sistema.
+          themeVariant={isLight ? "light" : "dark"}
+          locale={locale}
+          accentColor={Platform.OS === "ios" ? (colors.court as string) : undefined}
           minimumDate={minimumDate}
           mode="date"
           onChange={handleChange}

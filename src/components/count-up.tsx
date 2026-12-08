@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Text, type TextStyle } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 type CountUpProps = {
   value: number;
@@ -14,12 +15,18 @@ export function CountUp({ value, decimals = 0, suffix = "", style, duration = 65
   const [display, setDisplay] = useState(value);
   const prev = useRef(value);
   const raf = useRef<number | undefined>(undefined);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const from = prev.current;
     const to = value;
     prev.current = value;
     if (from === to) return;
+    // Reduce Motion: el número cambia sin contar.
+    if (reduceMotion) {
+      setDisplay(to);
+      return;
+    }
 
     const t0 = Date.now();
     const tick = () => {
@@ -33,7 +40,7 @@ export function CountUp({ value, decimals = 0, suffix = "", style, duration = 65
     return () => {
       if (raf.current) cancelAnimationFrame(raf.current);
     };
-  }, [value, duration]);
+  }, [value, duration, reduceMotion]);
 
   const formatted =
     decimals > 0 ? display.toFixed(decimals) : Math.round(display).toString();

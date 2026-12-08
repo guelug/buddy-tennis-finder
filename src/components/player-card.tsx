@@ -8,9 +8,11 @@ import { PrimaryButton } from "@/components/primary-button";
 import { Avatar } from "@/components/avatar";
 import { WazeLogo } from "@/components/icons/waze-logo";
 import { compatibilityPct, levelLabel } from "@/lib/matching";
-import { openInWaze } from "@/lib/waze";
+import { openInWaze, wazeMessages } from "@/lib/waze";
 import { broadcast, colors, radii, shadows, spacing, typography, useThemeMode } from "@/theme";
 import { Club, MatchCandidate } from "@/types";
+import { useI18n } from "@/lib/i18n";
+import { localizeReason } from "@/lib/match-reasons";
 
 type PlayerCardProps = {
   candidate: MatchCandidate;
@@ -37,14 +39,15 @@ function PlayerCardNative({ candidate, clubs, index = 0 }: Omit<PlayerCardProps,
   const { ownClubs, firstClub } = useCandidateClubs(candidate, clubs);
   const highlightBg = isLight ? "rgba(82,122,0,0.07)" : "rgba(22,33,26,0.94)";
   const topReason = candidate.reasons[0];
-  const nextSlot = candidate.sharedSlots[0] ?? "Horario flexible";
+  const { t } = useI18n();
+  const nextSlot = candidate.sharedSlots[0] ?? t("player.flexibleSchedule");
   const isDemo = candidate.player.isDemo === true;
   const openProfile = () => {
     if (!isDemo) router.push(`/player/${candidate.player.id}` as never);
   };
 
   const handleWaze = () => {
-    if (firstClub) openInWaze(firstClub.latitude, firstClub.longitude, firstClub.name);
+    if (firstClub) openInWaze(firstClub.latitude, firstClub.longitude, firstClub.name, wazeMessages(t));
   };
 
   return (
@@ -69,7 +72,13 @@ function PlayerCardNative({ candidate, clubs, index = 0 }: Omit<PlayerCardProps,
           }}
         />
         <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.md }}>
-          <Pressable accessibilityLabel={isDemo ? `${candidate.player.name}, perfil de muestra` : `Ver perfil de ${candidate.player.name}`} disabled={isDemo} onPress={openProfile}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t(isDemo ? "player.sampleProfile" : "player.viewProfile", { name: candidate.player.name })}
+            accessibilityState={{ disabled: isDemo }}
+            disabled={isDemo}
+            onPress={openProfile}
+          >
             <Avatar name={candidate.player.name} photoURL={candidate.player.photoURL} size={56} />
             <View
               style={{
@@ -101,7 +110,7 @@ function PlayerCardNative({ candidate, clubs, index = 0 }: Omit<PlayerCardProps,
               <MatchScoreBadge score={candidate.score} compact />
             </View>
             <Text style={{ ...typography.caption, color: colors.textSecondary, fontWeight: "500" }}>
-              {candidate.player.age} años · {levelLabel(candidate.player.level)} · ★{" "}
+              {t("profile.yearsOld", { age: candidate.player.age })} · {levelLabel(candidate.player.level)} · ★{" "}
               {candidate.player.rating.toFixed(1)}
             </Text>
             {firstClub ? (
@@ -116,8 +125,8 @@ function PlayerCardNative({ candidate, clubs, index = 0 }: Omit<PlayerCardProps,
         </View>
 
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
-          <MiniSignal label="Slot" value={nextSlot.replace("-", "–")} />
-          <MiniSignal label="Afinidad" value={`${compatibilityPct(candidate.score)}%`} accent />
+          <MiniSignal label={t("player.slot")} value={nextSlot.replace("-", "–")} />
+          <MiniSignal label={t("player.affinity")} value={`${compatibilityPct(candidate.score)}%`} accent />
         </View>
 
         {topReason ? <ReasonPill reason={topReason} extra={candidate.reasons.length - 1} /> : null}
@@ -139,14 +148,15 @@ function PlayerCardWeb({ candidate, clubs, index = 0 }: Omit<PlayerCardProps, "v
   const { isLight } = useThemeMode();
   const highlightBgWeb = isLight ? "rgba(82,122,0,0.07)" : "rgba(22,33,26,0.96)";
   const { ownClubs, firstClub } = useCandidateClubs(candidate, clubs);
-  const nextSlot = candidate.sharedSlots[0] ?? "Horario flexible";
+  const { t } = useI18n();
+  const nextSlot = candidate.sharedSlots[0] ?? t("player.flexibleSchedule");
   const isDemo = candidate.player.isDemo === true;
   const openProfile = () => {
     if (!isDemo) router.push(`/player/${candidate.player.id}` as never);
   };
 
   const handleWaze = () => {
-    if (firstClub) openInWaze(firstClub.latitude, firstClub.longitude, firstClub.name);
+    if (firstClub) openInWaze(firstClub.latitude, firstClub.longitude, firstClub.name, wazeMessages(t));
   };
 
   return (
@@ -176,7 +186,13 @@ function PlayerCardWeb({ candidate, clubs, index = 0 }: Omit<PlayerCardProps, "v
           }}
         />
         <View style={{ alignItems: "flex-start", flexDirection: "row", gap: spacing.md }}>
-          <Pressable accessibilityLabel={isDemo ? `${candidate.player.name}, perfil de muestra` : `Ver perfil de ${candidate.player.name}`} disabled={isDemo} onPress={openProfile}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t(isDemo ? "player.sampleProfile" : "player.viewProfile", { name: candidate.player.name })}
+            accessibilityState={{ disabled: isDemo }}
+            disabled={isDemo}
+            onPress={openProfile}
+          >
             <Avatar name={candidate.player.name} photoURL={candidate.player.photoURL} size={66} />
             <View
               style={{
@@ -209,7 +225,7 @@ function PlayerCardWeb({ candidate, clubs, index = 0 }: Omit<PlayerCardProps, "v
               <MatchScoreBadge score={candidate.score} />
             </View>
             <Text style={{ ...typography.body, color: colors.textSecondary, fontSize: 14 }}>
-              {candidate.player.age} años · {levelLabel(candidate.player.level)}
+              {t("profile.yearsOld", { age: candidate.player.age })} · {levelLabel(candidate.player.level)}
             </Text>
             {firstClub ? (
               <Text style={{ ...typography.caption, color: colors.textTertiary }} numberOfLines={1}>
@@ -226,8 +242,8 @@ function PlayerCardWeb({ candidate, clubs, index = 0 }: Omit<PlayerCardProps, "v
         ) : null}
 
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
-          <MiniSignal label="Próximo slot" value={nextSlot.replace("-", "–")} />
-          <MiniSignal label="Respuesta" value={`${candidate.player.responseRate}%`} />
+          <MiniSignal label={t("player.nextSlot")} value={nextSlot.replace("-", "–")} />
+          <MiniSignal label={t("player.response")} value={`${candidate.player.responseRate}%`} />
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
@@ -258,18 +274,20 @@ function PlayerCardWeb({ candidate, clubs, index = 0 }: Omit<PlayerCardProps, "v
 }
 
 function DemoBadge() {
+  const { t } = useI18n();
   return (
     <View style={{ backgroundColor: colors.surfaceCourt, borderColor: colors.borderStrong, borderRadius: radii.pill, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2 }}>
-      <Text style={{ ...typography.footnote, color: colors.textTertiary, fontSize: 9, fontWeight: "800" }}>MUESTRA</Text>
+      <Text style={{ ...typography.footnote, color: colors.textTertiary, fontSize: 9, fontWeight: "800" }}>{t("player.sample")}</Text>
     </View>
   );
 }
 
 function DemoNotice() {
+  const { t } = useI18n();
   return (
     <View style={{ alignItems: "center", backgroundColor: colors.surfaceCourt, borderRadius: radii.md, flexDirection: "row", gap: spacing.sm, padding: spacing.sm }}>
       <Icon name="users" size={14} color={colors.textTertiary as string} />
-      <Text style={{ ...typography.footnote, color: colors.textTertiary, flex: 1 }}>Perfil ilustrativo · sin acciones disponibles</Text>
+      <Text style={{ ...typography.footnote, color: colors.textTertiary, flex: 1 }}>{t("player.sampleNotice")}</Text>
     </View>
   );
 }
@@ -286,6 +304,7 @@ function CardActionBar({
   photoURL?: string;
   name: string;
 }) {
+  const { t } = useI18n();
   return (
     <View
       style={{
@@ -297,7 +316,8 @@ function CardActionBar({
       }}
     >
       <Pressable
-        accessibilityLabel={`Ver perfil de ${name}`}
+        accessibilityRole="button"
+        accessibilityLabel={t("player.viewProfile", { name })}
         onPress={onProfile}
         style={({ pressed }) => ({
           alignItems: "center",
@@ -325,13 +345,14 @@ function CardActionBar({
             fontWeight: "800"
           }}
         >
-          Ver perfil
+          {t("player.viewProfileShort")}
         </Text>
       </Pressable>
 
       {onWaze ? (
         <Pressable
-          accessibilityLabel="Cómo llegar con Waze"
+          accessibilityRole="button"
+          accessibilityLabel={t("player.waze")}
           onPress={onWaze}
           style={({ pressed }) => ({
             alignItems: "center",
@@ -367,7 +388,7 @@ function CardActionBar({
               fontWeight: "800"
             }}
           >
-            Cómo llegar
+            {t("common.directions")}
           </Text>
         </Pressable>
       ) : null}
@@ -452,6 +473,7 @@ function MiniSignal({ label, value, accent = false }: { label: string; value: st
 }
 
 function ReasonPill({ reason, extra = 0 }: { reason: string; extra?: number }) {
+  const { t } = useI18n();
   return (
     <View
       style={{
@@ -466,7 +488,7 @@ function ReasonPill({ reason, extra = 0 }: { reason: string; extra?: number }) {
       }}
     >
       <Text style={{ ...typography.footnote, color: colors.court, fontWeight: "700" }}>
-        {reason}
+        {localizeReason(reason, t)}
       </Text>
       {extra > 0 ? (
         <Text style={{ ...typography.footnote, color: colors.textSecondary, fontWeight: "600" }}>

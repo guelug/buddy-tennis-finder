@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeInRight, FadeOutLeft } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/icon";
 import { Chip } from "@/components/chip";
@@ -30,7 +30,7 @@ import { MatchBuddyPicker } from "@/components/match-buddy-picker";
 import { skillsFromRating } from "@/components/skill-radar";
 import { useAuth } from "@/lib/firebase-auth";
 import { getClubs, getPlayer, savePlayerProfile } from "@/lib/firestore";
-import { openInWaze } from "@/lib/waze";
+import { openInWaze, wazeMessages } from "@/lib/waze";
 import { colors, contentWidth, spacing, statusBarTopInset, typography, radii, shadows, useThemeMode } from "@/theme";
 import { AccountRole, Club, Gender, MatchFormat, PlayerProfileInput, PlayerSkills, SkillLevel } from "@/types";
 import { CITIES_BY_COUNTRY, CITIES_BY_REGION, REGIONS_BY_COUNTRY, selectableCountries, Country } from "@/data/seed";
@@ -177,6 +177,11 @@ export default function OnboardingScreen() {
   const [skills, setSkills] = useState<PlayerSkills>(() => skillsFromRating(3));
   const [availability, setAvailability] = useState<Record<string, DayAvailability>>({});
   const [isFirstProfile, setIsFirstProfile] = useState(true);
+  // `edit=1` llega desde Perfil → «Editar perfil»: al guardar o cancelar se
+  // vuelve a la pantalla de origen en lugar de reiniciar la navegación.
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const isEditing = edit === "1";
+  const [advancing, setAdvancing] = useState(false);
   const [touched, setTouched] = useState(false);
 
   const loadClubs = () => {
@@ -299,6 +304,7 @@ export default function OnboardingScreen() {
   }
 
   async function goNext() {
+    if (advancing) return;
     setTouched(true);
     setSaveMessage(null);
     if (!currentValid) return;
@@ -306,12 +312,26 @@ export default function OnboardingScreen() {
     // The explanation is part of our native onboarding; the legally binding
     // choices remain in Google's certified UMP form, opened only after age is
     // known so the correct minor treatment can be applied.
-    if (question.key === "privacy") await startAds(ageNum);
+    // Mientras el formulario de consentimiento resuelve, «Siguiente» queda
+    // deshabilitado: antes parecía no responder y admitía toques repetidos.
+    if (question.key === "privacy") {
+      setAdvancing(true);
+      try {
+        await startAds(ageNum);
+      } finally {
+        setAdvancing(false);
+      }
+    }
     if (step < LAST_STEP) goToStep(step + 1);
   }
 
   function goBack() {
     if (step > 0) goToStep(step - 1);
+  }
+
+  function leaveEditing() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/profile");
   }
 
   async function handleSave() {
@@ -344,7 +364,9 @@ export default function OnboardingScreen() {
       level,
       preferredFormats: formats,
       availability: slots.length > 0 ? slots : [{ day: "Sábado", ranges: ["09:00-12:00"] }],
-      bio: bio.trim() || "Jugador de MP Tennis League App.",
+      // Sin texto de relleno: se guardaba en español y lo veían los demás
+      // jugadores en cualquier idioma. El perfil ya oculta la bio vacía.
+      bio: bio.trim().slice(0, 500),
       languages,
       skills,
       photoURL,
@@ -356,7 +378,8 @@ export default function OnboardingScreen() {
     try {
       await withTimeout(savePlayerProfile(user.uid, profile), 15000, t("onboarding.error.timeout"));
       setSaveMessage(t("onboarding.save.success"));
-      router.replace("/(tabs)");
+      if (isEditing) leaveEditing();
+      else router.replace("/(tabs)");
     } catch (error) {
       const msg = describeError(error, t("onboarding.error.retryFallback"));
       setSaveMessage(msg);
@@ -402,12 +425,12 @@ export default function OnboardingScreen() {
     >
       <View style={{ width: "100%", maxWidth: contentWidth.narrow + 80, gap: spacing.lg }}>
         <BrandBadge />
-        <StepProgress current={step} total={QUESTIONS.length} />
+        <StepProgress current={step} total={QUESTIONS.length} isEditing={isEditing} />
 
         <Animated.View key={`header-${step}`} entering={FadeIn.duration(240)}>
           <View style={{ gap: spacing.sm, paddingHorizontal: spacing.base, marginTop: spacing.sm }}>
             <Text style={{ ...typography.caption, color: colors.court, textTransform: "uppercase", letterSpacing: 1.4, fontWeight: "800" }}>
-              {isFirstProfile ? t(question.eyebrowKey) : `${t("onboarding.editing")} · ${t(question.eyebrowKey)}`}
+              {isEditing ? `${t("onboarding.editing")} · ${t(question.eyebrowKey)}` : t(question.eyebrowKey)}
             </Text>
             <Text style={{ ...typography.largeTitle, color: colors.textPrimary, letterSpacing: -0.2 }}>{t(question.titleKey)}</Text>
             <Text style={{ ...typography.body, color: colors.textSecondary }}>{t(question.subtitleKey)}</Text>
@@ -510,8 +533,12 @@ export default function OnboardingScreen() {
                 <View style={{ flex: 1 }}>
                   <PrimaryButton label={t("onboarding.back")} variant="outline" onPress={goBack} disabled={saving} />
                 </View>
+              ) : isEditing ? (
+                <View style={{ flex: 1 }}>
+                  <PrimaryButton label={t("common.cancel")} variant="outline" onPress={leaveEditing} disabled={saving} />
+                </View>
               ) : null}
-              <View style={{ flex: step > 0 ? 1.4 : 1 }}>
+              <View style={{ flex: step > 0 || isEditing ? 1.4 : 1 }}>
                 {/* El botón nunca se deshabilita por falta de respuesta: al
                     pulsarlo se marca la pregunta como tocada y aparece la pista
                     que explica qué falta. Deshabilitarlo dejaba al usuario
@@ -520,7 +547,7 @@ export default function OnboardingScreen() {
                   <PrimaryButton
                     label={t("onboarding.next")}
                     onPress={goNext}
-                    disabled={saving}
+                    disabled={saving || advancing}
                     size="lg"
                   />
                 ) : (
@@ -660,6 +687,10 @@ function QuestionCard(props: QuestionCardProps) {
             placeholderTextColor={colors.textTertiary}
             style={inputStyle()}
             autoComplete="name"
+            autoCapitalize="words"
+            textContentType="name"
+            returnKeyType="done"
+            maxLength={80}
             autoFocus
             accessibilityLabel={t("onboarding.a11y.name")}
           />
@@ -852,7 +883,7 @@ function QuestionCard(props: QuestionCardProps) {
           )}
           {props.primaryClub ? (
             <Pressable
-              onPress={() => openInWaze(props.primaryClub!.latitude, props.primaryClub!.longitude, props.primaryClub!.name)}
+              onPress={() => openInWaze(props.primaryClub!.latitude, props.primaryClub!.longitude, props.primaryClub!.name, wazeMessages(t))}
               style={wazeRowStyle}
             >
               <WazeLogo size={15} color={colors.court} />
@@ -1122,7 +1153,7 @@ function BrandBadge() {
   );
 }
 
-function StepProgress({ current, total }: { current: number; total: number }) {
+function StepProgress({ current, total, isEditing = false }: { current: number; total: number; isEditing?: boolean }) {
   const { t } = useI18n();
   return (
     <View style={{ gap: spacing.sm, paddingHorizontal: spacing.base }}>
@@ -1141,7 +1172,7 @@ function StepProgress({ current, total }: { current: number; total: number }) {
         ))}
       </View>
       <Text style={{ ...typography.caption, color: colors.textTertiary, letterSpacing: 0.6 }}>
-        {t("onboarding.progress")} · {current + 1}/{total}
+        {t(isEditing ? "onboarding.progressEdit" : "onboarding.progress")} · {current + 1}/{total}
       </Text>
     </View>
   );

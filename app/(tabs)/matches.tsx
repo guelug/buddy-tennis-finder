@@ -26,7 +26,7 @@ import { rankTeamSeekers, type TeamSeeker } from "@/lib/auto-match";
 import { notifyNewSeeker, startSeekingTeam, stopSeekingTeam, subscribeToTeamSeekers } from "@/lib/team-seeking";
 import { getHomeData, requestMatchJoin, respondToMatchJoinRequest, updateProposalStatus } from "@/lib/app-api";
 import { isLevelCompatible, levelLabel } from "@/lib/matching";
-import { openInWaze } from "@/lib/waze";
+import { openInWaze, wazeMessages } from "@/lib/waze";
 import { useAuth } from "@/lib/firebase-auth";
 import { useI18n } from "@/lib/i18n";
 import { broadcast, colors, radii, shadows, spacing, typography, usePlatformLayout } from "@/theme";
@@ -354,7 +354,7 @@ function MiniMatchCard({ proposal, index, state }: { proposal: MatchProposal; in
       <Text style={{ ...typography.caption, color: colors.textPrimary, marginTop: 4 }} numberOfLines={1}>
         {isOpen ? t("matches.row.open") : t("matches.row.vs").replace("{name}", otherPlayer?.name ?? t("matches.row.rivalFallback"))}
       </Text>
-      <Text style={{ ...typography.footnote, color: colors.textSecondary }} numberOfLines={1}>{club?.name ?? t("matches.row.clubFallback")} · {proposal.format} · {t("common.court").replace("{court}", String(proposal.court))}</Text>
+      <Text style={{ ...typography.footnote, color: colors.textSecondary }} numberOfLines={1}>{club?.name ?? t("matches.row.clubFallback")} · {t(`onboarding.format.${proposal.format}`)} · {t("common.court").replace("{court}", String(proposal.court))}</Text>
     </View>
   );
 }
@@ -535,7 +535,7 @@ function ActionBanner({ count, onPress }: { count: number; onPress: () => void }
               {t("matches.banner.body")}
             </Text>
           </View>
-          <PrimaryButton label={t("matches.banner.view")} variant="outline" fullWidth={false} onPress={onPress} style={{ height: 38, paddingHorizontal: spacing.md }} />
+          <PrimaryButton label={t("matches.banner.view")} variant="outline" fullWidth={false} onPress={onPress} style={{ height: 44, paddingHorizontal: spacing.md }} />
         </View>
       </Card>
     </Animated.View>
@@ -582,7 +582,7 @@ function MatchRowWeb({
               {formatProposalDate(proposal, lang)} · {t("common.court").replace("{court}", String(proposal.court))}
             </Text>
             <Text style={{ ...typography.body, color: colors.textSecondary, fontSize: 14 }}>
-              {club?.name} · {proposal.format} · {t("matches.row.level").replace("{level}", levelLabel(proposal.division))}
+              {club?.name ?? t("matches.row.clubFallback")} · {t(`onboarding.format.${proposal.format}`)} · {t("matches.row.level").replace("{level}", levelLabel(proposal.division))}
             </Text>
             {club?.address ? (
               <Text style={{ ...typography.footnote, color: colors.textTertiary }} numberOfLines={1}>
@@ -641,7 +641,7 @@ function MatchRowWeb({
               <Chip
                 label={t("matches.row.directions")}
                 icon={<WazeLogo size={14} color={colors.court} />}
-                onPress={() => openInWaze(club.latitude, club.longitude, club.name)}
+                onPress={() => openInWaze(club.latitude, club.longitude, club.name, wazeMessages(t))}
               />
             ) : null}
           </View>
@@ -693,7 +693,7 @@ function MatchRowNative({
             <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
               <Icon name={statusIcon} size={12} color={colors.textTertiary as string} />
               <Text style={{ ...typography.footnote, color: colors.textSecondary }} numberOfLines={1}>
-                {club?.name} · {proposal.format} · {t("common.court").replace("{court}", String(proposal.court))}
+                {club?.name ?? t("matches.row.clubFallback")} · {t(`onboarding.format.${proposal.format}`)} · {t("common.court").replace("{court}", String(proposal.court))}
               </Text>
             </View>
             <Text style={{ ...typography.footnote, color: colors.textTertiary }}>
@@ -753,7 +753,7 @@ function MatchRowNative({
           <Chip
             label={t("common.directions")}
             icon={<WazeLogo size={19} color={colors.court} />}
-            onPress={() => openInWaze(club.latitude, club.longitude, club.name)}
+            onPress={() => openInWaze(club.latitude, club.longitude, club.name, wazeMessages(t))}
           />
         ) : null}
         {proposal.fromPlayerId === state.currentPlayer?.id && isOpen ? <JoinRequestsPanel requests={incomingRequests} state={state} /> : null}
@@ -784,8 +784,8 @@ function JoinRequestsPanel({ requests, state }: { requests: MatchJoinRequest[]; 
               <Text style={{ ...typography.caption, color: colors.textPrimary }}>{request.requesterName}</Text>
               <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("matches.row.level").replace("{level}", levelLabel(request.requesterLevel))}</Text>
             </View>
-            <PrimaryButton label={busy ? "…" : t("matches.requests.accept")} fullWidth={false} disabled={busy} onPress={() => state.respondJoin(request, true)} style={{ height: 38 }} />
-            <PrimaryButton label={t("matches.requests.reject")} variant="outline" fullWidth={false} disabled={busy} onPress={() => state.respondJoin(request, false)} style={{ height: 38 }} />
+            <PrimaryButton label={busy ? "…" : t("matches.requests.accept")} fullWidth={false} disabled={busy} onPress={() => state.respondJoin(request, true)} style={{ height: 44 }} />
+            <PrimaryButton label={t("matches.requests.reject")} variant="outline" fullWidth={false} disabled={busy} onPress={() => state.respondJoin(request, false)} style={{ height: 44 }} />
           </View>
         );
       })}
@@ -855,8 +855,14 @@ function useMatchesState() {
     try {
       if (process.env.EXPO_OS === "ios") Haptics.selectionAsync();
       await updateProposalStatus(id, status);
-      const fresh = await getHomeData();
-      setProposals(fresh.proposals);
+      // El cambio ya está guardado: si la recarga falla no es un «no se pudo
+      // actualizar»; reflejamos el estado nuevo en local y seguimos.
+      try {
+        const fresh = await getHomeData();
+        setProposals(fresh.proposals);
+      } catch {
+        setProposals((current) => current.map((item) => (item.id === id ? { ...item, status } : item)));
+      }
       setError(null);
     } catch (reason) {
       Alert.alert(t("matches.alert.updateFailed"), describeMatchesError(reason, t("matches.error.fallback")));
@@ -877,8 +883,9 @@ function useMatchesState() {
       setJoinRequests(home.joinRequests);
       setError(null);
     } catch (reason) {
-      const message = describeMatchesError(reason, t("matches.error.fallback"));
-      setError(message);
+      // Con datos ya en pantalla, un refresco fallido no debe sustituirlos por
+      // la pantalla de error completa.
+      if (!currentPlayer) setError(describeMatchesError(reason, t("matches.error.fallback")));
       throw reason;
     }
   };
@@ -918,9 +925,15 @@ function useMatchesState() {
     setUpdatingId(request.id);
     try {
       await respondToMatchJoinRequest(request, accept);
-      const fresh = await getHomeData();
-      setProposals(fresh.proposals);
-      setJoinRequests(fresh.joinRequests);
+      // La respuesta ya se guardó; la recarga es accesoria y no debe convertir
+      // el éxito en un aviso de error.
+      try {
+        const fresh = await getHomeData();
+        setProposals(fresh.proposals);
+        setJoinRequests(fresh.joinRequests);
+      } catch {
+        setJoinRequests((current) => current.filter((item) => item.id !== request.id));
+      }
       Alert.alert(
         accept ? t("matches.alert.confirmed") : t("matches.alert.rejected"),
         accept ? t("matches.alert.confirmedBody").replace("{name}", request.requesterName) : t("matches.alert.rejectedBody")
@@ -1086,6 +1099,8 @@ function TeamSeekingSection({ state, desktop = false }: { state: MatchesState; d
           Alert.alert(t("matches.seeking.autoMatch"), t("notifications.toast.auto_match").replace("{name}", matched.name));
         }
       }
+    } catch (reason) {
+      Alert.alert(t("matches.alert.updateFailed"), describeMatchesError(reason, t("matches.error.fallback")));
     } finally {
       setToggling(false);
     }
@@ -1129,7 +1144,12 @@ function TeamSeekingSection({ state, desktop = false }: { state: MatchesState; d
                   <Text style={{ ...typography.subheadline, color: colors.textPrimary }} numberOfLines={1}>{seeker.name}</Text>
                   <Text style={{ ...typography.caption, color: colors.textSecondary }}>{levelLabel(seeker.level)}{sharesClub ? ` · ${t("rivals.open.yourClub")}` : ""}</Text>
                 </View>
-                <Pressable accessibilityRole="button" onPress={() => router.push(`/player/${seeker.id}` as never)}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("player.viewProfile", { name: seeker.name })}
+                  hitSlop={14}
+                  onPress={() => router.push(`/player/${seeker.id}` as never)}
+                >
                   <Icon name="chevron-right" size={16} color={colors.neon as string} />
                 </Pressable>
               </View>

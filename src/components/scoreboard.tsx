@@ -2,6 +2,7 @@ import * as React from "react";
 import { Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
   withDelay,
@@ -52,10 +53,17 @@ export function Scoreboard({
   const minWidth = size === "lg" ? 88 : 68;
 
   // Animación de entrada tipo "pelota rebotando" para el dígito.
-  const translateY = useSharedValue(-20);
+  // Con Reduce Motion el dígito se muestra directamente en su sitio.
+  const reduceMotion = useReducedMotion();
+  const translateY = useSharedValue(reduceMotion ? 0 : -20);
   const scaleY = useSharedValue(1);
 
   React.useEffect(() => {
+    if (reduceMotion) {
+      translateY.value = 0;
+      scaleY.value = 1;
+      return;
+    }
     const ease = Easing.bezier(0.55, 0, 0.85, 0.3);
     translateY.value = withDelay(
       delay,
@@ -74,7 +82,7 @@ export function Scoreboard({
         withSpring(1, { damping: 16, stiffness: 320 })
       )
     );
-  }, [delay, translateY, scaleY]);
+  }, [delay, translateY, scaleY, reduceMotion]);
 
   const digitStyle = useAnimatedStyle(
     () => ({

@@ -19,7 +19,7 @@ import { subscribeToActiveCoachAds, subscribeToCoachInterests } from "@/lib/comm
 import { useAuth } from "@/lib/firebase-auth";
 import { PURCHASES_ENABLED } from "@/lib/features";
 import { shareAppInvite } from "@/lib/share";
-import { openInWaze } from "@/lib/waze";
+import { openInWaze, wazeMessages } from "@/lib/waze";
 import { useI18n } from "@/lib/i18n";
 import { broadcast, colors, radii, shadows, spacing, typography, usePlatformLayout, useThemeMode } from "@/theme";
 import { Club, CoachAd, CoachInterest, MatchProposal, Player } from "@/types";
@@ -28,7 +28,9 @@ const courtImageDark = require("@/../assets/generated/bg-home-card-dark.jpg");
 const courtImageLight = require("@/../assets/generated/bg-home-card-light.jpg");
 const tournamentImage = require("@/../assets/generated/player-carlos.webp");
 const communityImage = require("@/../assets/generated/bg-rival-radar.webp");
-const productOne = require("@/../assets/icon.png");
+// Miniatura de 384 px: el icono original (1024 px, 1,5 MB) se decodificaba
+// entero para una tarjeta pequeña.
+const productOne = require("@/../assets/generated/home-icons/app-icon-384.png");
 const productTwo = require("@/../assets/generated/tennis-ball-realistic.webp");
 const iconSearchDark = require("@/../assets/generated/home-icons/search.png");
 const iconSearchLight = require("@/../assets/generated/home-icons/search-light.png");
@@ -114,7 +116,7 @@ export default function HomeScreen() {
             <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.md }}>
               <Icon name="clock" size={20} color={colors.warning as string} />
               <Text selectable style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}>{error}</Text>
-              <Pressable accessibilityRole="button" onPress={() => void loadHome()}>
+              <Pressable accessibilityRole="button" hitSlop={14} onPress={() => void loadHome()}>
                 <Text style={{ ...typography.caption, color: colors.warning, fontWeight: "900" }}>{t("common.retry").toUpperCase()}</Text>
               </Pressable>
             </View>
@@ -122,7 +124,7 @@ export default function HomeScreen() {
         ) : null}
 
         {isCoach && coachInterests.some((item) => !item.readAt) ? (
-          <Pressable onPress={() => router.push("/coach-interests" as never)} style={{ alignItems: "center", backgroundColor: colors.goldSoft, borderColor: `${colors.gold}66`, borderRadius: radii.lg, borderWidth: 1, flexDirection: "row", gap: spacing.md, padding: spacing.md }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/coach-interests" as never)} style={{ alignItems: "center", backgroundColor: colors.goldSoft, borderColor: `${colors.gold}66`, borderRadius: radii.lg, borderWidth: 1, flexDirection: "row", gap: spacing.md, padding: spacing.md }}>
             <Icon name="users" size={22} color={colors.gold as string} />
             <View style={{ flex: 1 }}><Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("home.coachInterests.title")}</Text><Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("home.coachInterests.subtitle")}</Text></View>
             <View style={{ alignItems: "center", backgroundColor: colors.goldFill, borderRadius: 999, height: 28, justifyContent: "center", width: 28 }}><Text style={{ ...typography.caption, color: colors.textOnBall }}>{coachInterests.filter((item) => !item.readAt).length}</Text></View>
@@ -223,7 +225,7 @@ export default function HomeScreen() {
 
         <Card pad={isWebDesktop ? "xl" : "lg"} style={isWebDesktop ? { backgroundColor: isLight ? "rgba(255,255,255,.94)" : "rgba(10,19,13,.86)", borderColor: isLight ? colors.border : `${colors.neon}33` } : undefined}>
           <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("home.community.title")}</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: isWebDesktop ? spacing.lg : spacing.sm }}><CommunityStat icon="users" value={0} label={t("home.stats.members")} desktop={isWebDesktop} /><CommunityStat icon="calendar-clock" value={proposals.filter((item) => item.status === "accepted").length} label={t("tabs.matches")} desktop={isWebDesktop} /><CommunityStat icon="trophy" value={0} label={t("home.stats.tournaments")} desktop={isWebDesktop} /><CommunityStat icon="building" value={clubs.length} label={t("home.stats.clubs")} desktop={isWebDesktop} /></View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: isWebDesktop ? spacing.lg : spacing.sm }}><CommunityStat icon="calendar-clock" value={proposals.filter((item) => item.status === "accepted").length} label={t("tabs.matches")} desktop={isWebDesktop} /><CommunityStat icon="building" value={clubs.length} label={t("home.stats.clubs")} desktop={isWebDesktop} /></View>
         </Card>
       </ScreenShell>
       </SafeAreaView>
@@ -240,7 +242,7 @@ function HomeHeader({ player, intro, isDesktop, isLight }: { player: Player | nu
       <View style={{ gap: spacing.md, paddingTop: spacing.sm }}>
         <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
           <BrandLockup size="md" light={isLight} />
-          <Pressable accessibilityLabel={`Hablar con ${buddy.name}`} onPress={() => router.push("/assistant" as never)} style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("a11y.talkTo", { name: buddy.name })} hitSlop={8} onPress={() => router.push("/assistant" as never)} style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
             <View style={{ alignItems: "flex-end" }}>
               <Text style={{ ...typography.caption, color: colors.neon, fontWeight: "900" }}>MATCH BUDDY</Text>
               <Text style={{ ...typography.footnote, color: colors.textPrimary }}>{buddy.name}</Text>
@@ -404,7 +406,9 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
               {t("home.nextMatch.confirmed")}
             </Text>
             <Pressable
-              onPress={() => openInWaze(club.latitude, club.longitude, club.name)}
+              accessibilityRole="button"
+              accessibilityLabel={t("player.waze")}
+              onPress={() => openInWaze(club.latitude, club.longitude, club.name, wazeMessages(t))}
               style={{
                 alignItems: "center",
                 backgroundColor: "rgba(0,160,227,0.14)",
@@ -500,6 +504,8 @@ function QuickAction({
   const [hovered, setHovered] = useState(false);
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${detail}`}
       onPress={onPress}
       onHoverIn={Platform.OS === "web" ? () => setHovered(true) : undefined}
       onHoverOut={Platform.OS === "web" ? () => setHovered(false) : undefined}
@@ -555,4 +561,4 @@ function QuickAction({
     </Pressable>
   );
 }
-function CommunityStat({ icon, value, label, desktop }: { icon: IconName; value: number; label: string; desktop: boolean }) { return <View style={{ alignItems: "center", backgroundColor: colors.surfaceCourt, borderColor: desktop ? colors.border : "transparent", borderRadius: radii.md, borderWidth: desktop ? 1 : 0, flexBasis: "22%", flexGrow: 1, gap: desktop ? spacing.xs : 0, padding: desktop ? spacing.lg : spacing.sm }}><Icon name={icon} size={desktop ? 24 : 18} color={colors.neon as string} /><Text style={{ ...(desktop ? broadcast.stat : typography.headline), color: colors.textPrimary, fontSize: desktop ? 28 : 20 }}>{value}</Text><Text style={{ ...typography.footnote, color: colors.textTertiary, fontSize: desktop ? 12 : 9, textAlign: "center" }}>{label}</Text></View>; }
+function CommunityStat({ icon, value, label, desktop }: { icon: IconName; value: number; label: string; desktop: boolean }) { return <View style={{ alignItems: "center", backgroundColor: colors.surfaceCourt, borderColor: desktop ? colors.border : "transparent", borderRadius: radii.md, borderWidth: desktop ? 1 : 0, flexBasis: "22%", flexGrow: 1, gap: desktop ? spacing.xs : 0, padding: desktop ? spacing.lg : spacing.sm }}><Icon name={icon} size={desktop ? 24 : 18} color={colors.neon as string} /><Text style={{ ...(desktop ? broadcast.stat : typography.headline), color: colors.textPrimary, fontSize: desktop ? 28 : 20 }}>{value}</Text><Text style={{ ...typography.footnote, color: colors.textTertiary, fontSize: desktop ? 12 : 11, textAlign: "center" }}>{label}</Text></View>; }

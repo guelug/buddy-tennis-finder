@@ -39,6 +39,8 @@ export default function LoginScreen() {
   const navReady = Boolean(rootNavigationState?.key);
   const { height: viewportHeight } = useWindowDimensions();
   const { isDesktop } = useBreakpoint();
+  // iPhone SE (667) and other short phones: compact chrome so legal links stay on screen.
+  const isCompact = !isDesktop && viewportHeight < 780;
   const { isLight, toggleMode } = useThemeMode();
   const { t } = useI18n();
   const [busy, setBusy] = useState<"google" | "apple" | "email" | null>(null);
@@ -120,7 +122,9 @@ export default function LoginScreen() {
       setBusy("apple");
       await signInWithApple();
     } catch (error) {
-      if ((error as { code?: string })?.code === "ERR_CANCELED") return;
+      // expo-apple-authentication rechaza con ERR_REQUEST_CANCELED al cerrar la hoja.
+      const code = (error as { code?: string })?.code;
+      if (code === "ERR_REQUEST_CANCELED" || code === "ERR_CANCELED") return;
       Alert.alert(t("auth.error.apple"), describeError(error, t("auth.error.fallback")));
     } finally {
       setBusy(null);
@@ -211,11 +215,45 @@ export default function LoginScreen() {
   const textSecondary = isLight ? "#53635A" : colors.textSecondary;
   const textTertiary = isLight ? "#748176" : colors.textTertiary;
 
+
+  // Enlaces legales: en móvil van fijos bajo el ScrollView para que se vean
+  // en la primera pantalla, también en el iPhone más pequeño (SE), sin scroll.
+  const legalLinks = (
+    <View style={{ alignItems: "center", width: "100%" }}>
+      <Text
+        style={{
+          ...typography.footnote,
+          color: textTertiary,
+          marginTop: isDesktop ? spacing.lg : spacing.xs,
+          textAlign: "center"
+        }}
+      >
+        {t("auth.privacyConsent")}
+      </Text>
+      {/* El consentimiento debe poder leerse antes de crear la cuenta. */}
+      <View style={{ alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: spacing.md, justifyContent: "center", marginTop: spacing.xs }}>
+        {([["/privacy", "privacy.title"], ["/terms", "terms.title"]] as const).map(([href, labelKey]) => (
+          <Pressable
+            key={href}
+            accessibilityRole="link"
+            hitSlop={10}
+            onPress={() => router.push(href)}
+            style={{ justifyContent: "center", minHeight: 44 }}
+          >
+            <Text style={{ ...typography.footnote, color: isLight ? colors.court : colors.neon, fontWeight: "700", textDecorationLine: "underline" }}>
+              {t(labelKey)}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+
   const loginCard = (
     <Animated.View entering={FadeInUp.delay(120).duration(520)} style={{ width: "100%", maxWidth: 440 }}>
       <Card
         variant="glass"
-        pad={isDesktop ? "xl" : "lg"}
+        pad={isDesktop ? "xl" : isCompact ? "md" : "lg"}
         style={{
           backgroundColor: cardBackground,
           borderColor: cardBorder,
@@ -368,25 +406,32 @@ export default function LoginScreen() {
                 fuera de pantalla), pero presente en el DOM para que los bots
                 de registro masivo lo rellenen igual. Si llega con contenido,
                 tratamos el envío como spam. */}
-            <TextInput
-              value={honeypot}
-              onChangeText={setHoneypot}
-              placeholder="Sitio web"
-              autoComplete="off"
-              importantForAccessibility="no-hide-descendants"
-              accessibilityElementsHidden
-              tabIndex={-1}
-              {...({ "aria-hidden": true } as object)}
-              style={{ height: 0, opacity: 0, position: "absolute", width: 0 }}
-            />
+            {Platform.OS === "web" ? (
+              <TextInput
+                value={honeypot}
+                onChangeText={setHoneypot}
+                placeholder="Website"
+                autoComplete="off"
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
+                tabIndex={-1}
+                {...({ "aria-hidden": true } as object)}
+                style={{ height: 0, opacity: 0, position: "absolute", width: 0 }}
+              />
+            ) : null}
 
             {emailMode === "signup" ? (
               <TextInput
                 value={name}
                 onChangeText={setName}
                 placeholder={t("auth.namePlaceholder")}
+                accessibilityLabel={t("auth.namePlaceholder")}
                 placeholderTextColor={textTertiary}
                 autoCapitalize="words"
+                autoComplete="name"
+                textContentType="name"
+                returnKeyType="next"
+                maxLength={80}
                 style={[emailInputStyle, { borderColor: cardBorder, color: textPrimary }]}
               />
             ) : null}
@@ -394,10 +439,13 @@ export default function LoginScreen() {
               value={email}
               onChangeText={setEmail}
               placeholder={t("auth.emailPlaceholder")}
+              accessibilityLabel={t("auth.emailPlaceholder")}
               placeholderTextColor={textTertiary}
               autoCapitalize="none"
               autoCorrect={false}
+              autoComplete="email"
               keyboardType="email-address"
+              returnKeyType="next"
               textContentType="emailAddress"
               style={[emailInputStyle, { borderColor: cardBorder, color: textPrimary }]}
             />
@@ -405,14 +453,20 @@ export default function LoginScreen() {
               value={password}
               onChangeText={setPassword}
               placeholder={t("auth.passwordPlaceholder")}
+              accessibilityLabel={t("auth.passwordPlaceholder")}
               placeholderTextColor={textTertiary}
               secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete={emailMode === "signup" ? "new-password" : "current-password"}
+              returnKeyType="go"
+              onSubmitEditing={() => { if (busy === null) void handleEmailSubmit(); }}
               textContentType={emailMode === "signup" ? "newPassword" : "password"}
               style={[emailInputStyle, { borderColor: cardBorder, color: textPrimary }]}
             />
 
             {emailError ? (
-              <Text style={{ ...typography.footnote, color: colors.danger }}>{emailError}</Text>
+              <Text accessibilityLiveRegion="polite" style={{ ...typography.footnote, color: colors.danger }}>{emailError}</Text>
             ) : null}
 
             <PrimaryButton
@@ -430,6 +484,8 @@ export default function LoginScreen() {
 
             <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
               <Pressable
+                accessibilityRole="button"
+                hitSlop={12}
                 onPress={() => {
                   setEmailError(null);
                   setFormOpenedAt(Date.now());
@@ -442,7 +498,7 @@ export default function LoginScreen() {
                 </Text>
               </Pressable>
               {emailMode === "signin" ? (
-                <Pressable onPress={handleForgotPassword} disabled={busy !== null}>
+                <Pressable accessibilityRole="button" hitSlop={12} onPress={handleForgotPassword} disabled={busy !== null}>
                   <Text style={{ ...typography.footnote, color: textSecondary }}>
                     {t("auth.forgotPassword")}
                   </Text>
@@ -472,16 +528,7 @@ export default function LoginScreen() {
           </Pressable>
         ) : null}
 
-        <Text
-          style={{
-            ...typography.footnote,
-            color: textTertiary,
-            marginTop: spacing.lg,
-            textAlign: "center"
-          }}
-        >
-          {t("auth.privacyConsent")}
-        </Text>
+        {isDesktop ? legalLinks : null}
       </Card>
     </Animated.View>
   );
@@ -553,7 +600,9 @@ export default function LoginScreen() {
 
   // -------------------------------------------------------------------------
   // Móvil / tablet (<1024): fondo de marca a pantalla completa + branding + card.
-  // Layout compacto que cabe en una pantalla sin scroll (como el concepto).
+  // Los enlaces legales van fijos bajo el scroll para verse en la primera
+  // pantalla, también en el iPhone SE, sin desplazamiento. En alturas cortas
+  // el branding superior se reduce (el card ya lleva el lockup).
   // -------------------------------------------------------------------------
   return (
     <LiveBackground
@@ -573,15 +622,16 @@ export default function LoginScreen() {
           contentContainerStyle={{
             flexGrow: 1,
             alignItems: "center",
-            justifyContent: "space-between",
+            justifyContent: isCompact ? "flex-start" : "space-between",
             paddingHorizontal: spacing.base,
-            paddingVertical: spacing.lg
+            paddingTop: isCompact ? spacing.sm : spacing.lg,
+            paddingBottom: spacing.sm
           }}
         >
-          {/* Branding compacto arriba (~25% de la pantalla) */}
+          {/* Branding compacto arriba. En pantallas bajas se encoge. */}
           <Animated.View
             entering={FadeIn.duration(600)}
-            style={{ alignItems: "center", gap: spacing.sm, paddingTop: spacing.md }}
+            style={{ alignItems: "center", gap: isCompact ? spacing.xs : spacing.sm, paddingTop: isCompact ? 0 : spacing.md }}
           >
             <View
               style={{
@@ -589,14 +639,14 @@ export default function LoginScreen() {
                 backgroundColor: isLight ? "rgba(255,255,255,0.36)" : "rgba(7,12,8,0.42)",
                 borderColor: isLight ? "rgba(77,143,25,0.22)" : `${colors.neon}30`,
                 borderRadius: 999,
-                height: 72,
+                height: isCompact ? 48 : 72,
                 justifyContent: "center",
-                width: 72
+                width: isCompact ? 48 : 72
               }}
             >
-              <TennisBall size={48} />
+              <TennisBall size={isCompact ? 32 : 48} />
             </View>
-            <Text style={{ ...typography.title, color: textPrimary, textAlign: "center", fontSize: 20 }}>
+            <Text style={{ ...typography.title, color: textPrimary, textAlign: "center", fontSize: isCompact ? 17 : 20 }}>
               MP Tennis League App
             </Text>
             <Text
@@ -613,16 +663,29 @@ export default function LoginScreen() {
             </Text>
           </Animated.View>
 
-          {/* Card de login al centro/abajo (~55%) */}
+          {/* Card de login al centro/abajo */}
           <View style={{ width: "100%", maxWidth: 420 }}>{loginCard}</View>
+        </ScrollView>
 
-          {/* Footer fino (~10%) */}
+        {/* Consentimiento y enlaces legales siempre visibles, sin scroll. */}
+        <View
+          style={{
+            alignItems: "center",
+            alignSelf: "center",
+            gap: spacing.xs,
+            paddingHorizontal: spacing.base,
+            paddingBottom: spacing.xs,
+            width: "100%",
+            maxWidth: 420
+          }}
+        >
+          {legalLinks}
           <Pressable onPress={toggleMode} style={{ padding: spacing.sm }}>
             <Text style={{ ...typography.footnote, color: textTertiary, fontSize: 12 }}>
               {isLight ? t("common.darkMode") : t("common.lightMode")} · v{appVersion}
             </Text>
           </Pressable>
-        </ScrollView>
+        </View>
       </SafeAreaView>
     </LiveBackground>
   );
