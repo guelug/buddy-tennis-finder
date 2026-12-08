@@ -1,4 +1,5 @@
-import { Linking, Text } from "react-native";
+import { Text } from "react-native";
+import { openExternalLink } from "@/lib/open-link";
 import { Card } from "@/components/card";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
@@ -13,7 +14,7 @@ export default function SupportScreen() {
         <Text selectable style={{ ...typography.title, color: colors.textPrimary, fontSize: 28 }}>{t("support.title")}</Text>
         <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("support.owner")}</Text>
         <Text selectable style={{ ...typography.body, color: colors.textPrimary }}>support@puchica.uk</Text>
-        <PrimaryButton label={t("support.contact")} onPress={() => Linking.openURL("mailto:support@puchica.uk?subject=MatchPoint%20Tennis%20Support")} />
+        <PrimaryButton label={t("support.contact")} onPress={() => void openExternalLink("mailto:support@puchica.uk?subject=MatchPoint%20Tennis%20Support", t("common.openLinkFailed"))} />
       </Card>
       <Card>
         <Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("support.matches.title")}</Text>

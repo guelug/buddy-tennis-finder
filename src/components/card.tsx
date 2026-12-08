@@ -147,6 +147,10 @@ function InteractiveCard({
 
   return (
     <AnimatedPressable
+      // Sin `onPress` la tarjeta es solo un contenedor con animación: si queda
+      // como elemento accesible único, VoiceOver no llega a sus botones internos.
+      accessible={Boolean(onPress)}
+      accessibilityRole={onPress ? "button" : undefined}
       onPress={onPress}
       onPressIn={() => {
         pressed.value = withSpring(1, motion.tap);

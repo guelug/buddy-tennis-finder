@@ -199,7 +199,11 @@ export async function expressCoachInterest(adId: string, interested: Player): Pr
   };
 }
 
-export function subscribeToCoachInterests(uid: string, onNext: (items: CoachInterest[]) => void): Unsubscribe {
+export function subscribeToCoachInterests(
+  uid: string,
+  onNext: (items: CoachInterest[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
   if (!isFirebaseConfigured) {
     onNext([]);
     return () => {};
@@ -219,6 +223,9 @@ export function subscribeToCoachInterests(uid: string, onNext: (items: CoachInte
       } satisfies CoachInterest;
     }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     onNext(items);
+  }, (error) => {
+    console.warn("[matchpoint] coach interests subscription", error);
+    onError?.(error);
   });
 }
 
@@ -226,13 +233,20 @@ export async function markCoachInterestRead(id: string) {
   await updateDoc(doc(db, "coachInterests", id), { readAt: serverTimestamp() });
 }
 
-export function subscribeToMyPrivateLeagues(uid: string, onNext: (items: PrivateLeague[]) => void): Unsubscribe {
+export function subscribeToMyPrivateLeagues(
+  uid: string,
+  onNext: (items: PrivateLeague[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
   if (!isFirebaseConfigured) {
     onNext([]);
     return () => {};
   }
   return onSnapshot(query(collection(db, "privateLeagues"), where("memberIds", "array-contains", uid)), (snapshot) => {
     onNext(snapshot.docs.map((item) => normalizeLeague(item.id, item.data())).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  }, (error) => {
+    console.warn("[matchpoint] private leagues subscription", error);
+    onError?.(error);
   });
 }
 

@@ -39,6 +39,29 @@ export const brand = {
 };
 
 // ---------------------------------------------------------------------------
+// Tarjeta de resultado para compartir
+// ---------------------------------------------------------------------------
+/**
+ * La tarjeta se exporta como imagen y se ve fuera de la app, así que NO sigue
+ * el modo claro/oscuro: siempre es verde noche con tinta clara. Los textos de
+ * apoyo son sólidos (no blanco con alfa) para garantizar contraste AA también
+ * tras la compresión de las redes: `inkMuted` da 10:1 y `inkSoft` 7:1 sobre
+ * `background`.
+ */
+export const shareCard = {
+  background: "#071B12",
+  ink: brand.courtLine,
+  inkMuted: "#B7C6BC",
+  inkSoft: "#98AA9F",
+  accent: brand.neon,
+  onAccent: "#08130A",
+  gold: brand.gold,
+  glow: "rgba(198,241,53,0.13)",
+  ring: "rgba(198,241,53,0.20)",
+  line: "rgba(255,255,255,0.09)"
+};
+
+// ---------------------------------------------------------------------------
 // Paleta oscura pulida — contraste alto, superficies refinadas
 // ---------------------------------------------------------------------------
 export const colors = {

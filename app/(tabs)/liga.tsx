@@ -202,7 +202,7 @@ function CompetitionModeNav({ mode, onChange }: { mode: CompetitionMode; onChang
           accessibilityRole="button"
           accessibilityState={{ selected: mode === item.id }}
           onPress={() => onChange(item.id)}
-          style={{ alignItems: "center", backgroundColor: mode === item.id ? colors.courtLight : "transparent", borderRadius: radii.pill, flex: 1, flexDirection: "row", gap: showIcons ? spacing.xs : 0, justifyContent: "center", minHeight: 42, minWidth: 0, paddingHorizontal: showIcons ? spacing.sm : 2 }}
+          style={{ alignItems: "center", backgroundColor: mode === item.id ? colors.courtLight : "transparent", borderRadius: radii.pill, flex: 1, flexDirection: "row", gap: showIcons ? spacing.xs : 0, justifyContent: "center", minHeight: 44, minWidth: 0, paddingHorizontal: showIcons ? spacing.sm : 2 }}
         >
           {showIcons ? <Icon name={item.icon} size={15} color={(mode === item.id ? colors.neon : colors.textTertiary) as string} /> : null}
           <Text
@@ -251,7 +251,7 @@ function RankingScopeSelector({
             accessibilityRole="button"
             accessibilityState={{ selected: scope === option.id }}
             onPress={() => onChange(option.id)}
-            style={{ alignItems: "center", backgroundColor: scope === option.id ? colors.courtLight : "transparent", borderRadius: radii.pill, flex: 1, justifyContent: "center", minHeight: 40, minWidth: 0, paddingHorizontal: spacing.sm }}
+            style={{ alignItems: "center", backgroundColor: scope === option.id ? colors.courtLight : "transparent", borderRadius: radii.pill, flex: 1, justifyContent: "center", minHeight: 44, minWidth: 0, paddingHorizontal: spacing.sm }}
           >
             <Text
               numberOfLines={1}
@@ -377,10 +377,17 @@ function PublicLeaguePanel({ userLevel, city }: { userLevel: Division; city?: st
     setBusy(true);
     try {
       const write = next ? joinPublicLeague(user.uid, league.id) : leavePublicLeague(user.uid, league.id);
-      await Promise.race([
-        write,
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error(t("league.inviteError"))), 12_000))
-      ]);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          write,
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error(t("league.inviteError"))), 12_000);
+          })
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
       setFeedback(next ? t("ranking.publicLeague.joined") : null);
       // Antes, inscribirse solo cambiaba la etiqueta del botón y parecía que
       // no había pasado nada. Ahora se abre la liga con inscritos y reglas.
@@ -707,16 +714,20 @@ function LigaContent({
         onAction={() => router.push("/")}
       />
 
-      <Card pad="base" gap="xs" style={{ overflow: "hidden", padding: 0 }}>
-        {rest.map((entry, index) => (
-          <RankingRow
-            key={entry.playerId}
-            entry={entry}
-            highlight={entry.playerId === currentPlayerId}
-            index={index}
-          />
-        ))}
-      </Card>
+      {rest.length > 0 ? (
+        <Card pad="base" gap="xs" style={{ overflow: "hidden", padding: 0 }}>
+          {rest.map((entry, index) => (
+            <RankingRow
+              key={entry.playerId}
+              entry={entry}
+              highlight={entry.playerId === currentPlayerId}
+              index={index}
+            />
+          ))}
+        </Card>
+      ) : entries.length === 0 ? (
+        <EmptyCompetition text={t("ranking.empty.division")} />
+      ) : null}
     </View>
   );
 }

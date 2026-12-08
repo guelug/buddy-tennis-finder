@@ -96,6 +96,10 @@ function ConnectedPurchaseProvider({ children }: PropsWithChildren) {
       if (!active) return;
       setIntents(stored);
       setIntentsLoaded(true);
+    }).catch(() => {
+      // Si el almacenamiento local falla, no bloqueamos la recuperación de
+      // compras de esta sesión: seguimos sin intents guardados.
+      if (active) setIntentsLoaded(true);
     });
     return () => { active = false; };
   }, [user?.uid]);

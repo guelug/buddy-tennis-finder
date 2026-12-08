@@ -1,4 +1,5 @@
-import { Linking, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import { openExternalLink } from "@/lib/open-link";
 import { Card } from "@/components/card";
 import { ScreenShell } from "@/components/screen-shell";
 import { useI18n } from "@/lib/i18n";
@@ -24,7 +25,7 @@ export default function PrivacyScreen() {
           <Text selectable style={{ ...typography.body, color: colors.textSecondary, fontSize: 15, lineHeight: 22 }}>{t(`privacy.${section}.body`)}</Text>
         </Card>
       ))}
-      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(policyUrl)}>
+      <Pressable accessibilityRole="link" onPress={() => void openExternalLink(policyUrl, t("common.openLinkFailed"))}>
         <Text style={{ ...typography.body, color: colors.neon, textAlign: "center" }}>{t("privacy.fullPolicy")}</Text>
       </Pressable>
       <View style={{ height: spacing.lg }} />

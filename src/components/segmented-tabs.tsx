@@ -35,6 +35,8 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
         return (
           <Pressable
             key={tab.id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
             onPress={() => {
               if (process.env.EXPO_OS === "ios") Haptics.selectionAsync();
               onChange(tab.id);
@@ -46,6 +48,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
               flexDirection: "row",
               gap: spacing.xs,
               justifyContent: "center",
+              minHeight: 44,
               overflow: "hidden",
               paddingVertical: spacing.sm,
               position: "relative"

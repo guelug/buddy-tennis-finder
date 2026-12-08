@@ -17,7 +17,6 @@ import { getPlayer } from "@/lib/firestore";
 import { useI18n } from "@/lib/i18n";
 import { colors, contentWidth, mobileTabBar, radii, shadows, spacing, statusBarTopInset, typography, useBreakpoint, useThemeMode } from "@/theme";
 
-const inactiveColor = "#5E7266";
 
 // Home no va aquí: la pelota central del tab bar (CenterBallButton) es su
 // acceso, y la barra reparte estos elementos a izquierda y derecha de ella.
@@ -152,14 +151,14 @@ export default function TabsLayout() {
           },
           headerRight: () => (
             <Link href={"/assistant" as never} asChild>
-              <Pressable accessibilityLabel="Abrir Match Buddy" hitSlop={8} style={{ marginRight: spacing.xs }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("a11y.openBuddy")} hitSlop={8} style={{ marginRight: spacing.xs }}>
                 <MatchBuddyAvatar size={40} />
               </Pressable>
             </Link>
           ),
           tabBarActiveTintColor: colors.neon as string,
           tabBarHideOnKeyboard: true,
-          tabBarInactiveTintColor: inactiveColor,
+          tabBarInactiveTintColor: colors.textTertiary as string,
           tabBarLabelStyle: {
             ...typography.caption,
             fontSize: 11,
@@ -199,7 +198,8 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const inactive = isLight ? colors.textTertiary : inactiveColor;
+  // #5E7266 no llegaba a AA sobre la barra oscura con etiquetas de 10 pt.
+  const inactive = colors.textTertiary;
   const bottomPadding = Math.max(mobileTabBar.minBottomPad, insets.bottom);
 
   // La opción `tabBarHideOnKeyboard` no llega al tab bar custom (el
@@ -333,6 +333,7 @@ function MobileTabItem({ item, state, navigation, inactive, label }: { item: (ty
 }
 
 function CenterBallButton({ focused, onPress, bottomOffset }: { focused: boolean; onPress: () => void; bottomOffset: number }) {
+  const { t } = useI18n();
   const pressed = useSharedValue(0);
   const spin = useSharedValue(0);
   const ballMotionStyle = useAnimatedStyle(() => ({
@@ -341,8 +342,9 @@ function CenterBallButton({ focused, onPress, bottomOffset }: { focused: boolean
 
   return (
     <Pressable
-      accessibilityLabel="Abrir inicio"
+      accessibilityLabel={t("common.openHome")}
       accessibilityRole="button"
+      accessibilityState={{ selected: focused }}
       onPress={() => {
         if (Platform.OS !== "web") void tapBall();
         spin.value = withTiming(spin.value + 540, { duration: 680, easing: Easing.out(Easing.cubic) });
@@ -387,7 +389,7 @@ function CenterBallButton({ focused, onPress, bottomOffset }: { focused: boolean
 
 function TopNav({ compact = false, coachOnly = false }: { compact?: boolean; coachOnly?: boolean }) {
   const pathname = usePathname();
-  const inactive = inactiveColor;
+  const inactive = colors.textTertiary;
   const textSecondary = colors.textSecondary;
   const { isLight } = useThemeMode();
   const { t } = useI18n();
@@ -467,7 +469,7 @@ function TopNav({ compact = false, coachOnly = false }: { compact?: boolean; coa
             );
           })}
           <Link href={"/assistant" as never} asChild>
-            <Pressable accessibilityLabel="Abrir Match Buddy" style={{ marginLeft: spacing.sm }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("a11y.openBuddy")} style={{ marginLeft: spacing.sm }}>
               <MatchBuddyAvatar size={42} />
             </Pressable>
           </Link>

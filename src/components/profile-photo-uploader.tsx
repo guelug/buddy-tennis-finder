@@ -5,6 +5,7 @@ import Animated, {
   Easing,
   FadeIn,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming
@@ -32,25 +33,34 @@ export function ProfilePhotoUploader({
   const [state, setState] = useState<UploadState>("idle");
   const [progress, setProgress] = useState(0);
   const scan = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    scan.value = state === "scanning"
-      ? withRepeat(withTiming(1, { duration: 1250, easing: Easing.inOut(Easing.quad) }), -1, true)
-      : 0;
-  }, [scan, state]);
+    // Reduce Motion: la línea de escaneo se queda centrada en vez de barrer.
+    if (state !== "scanning") scan.value = 0;
+    else if (reduceMotion) scan.value = 0.5;
+    else scan.value = withRepeat(withTiming(1, { duration: 1250, easing: Easing.inOut(Easing.quad) }), -1, true);
+  }, [scan, state, reduceMotion]);
 
   const scanStyle = useAnimatedStyle(() => ({ transform: [{ translateY: scan.value * 164 }] }));
 
   async function choosePhoto() {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.88
-    });
-    if (result.canceled) return;
+    // El selector del sistema (PHPicker / Photo Picker) no necesita permiso de
+    // fototeca. Pedirlo dejaba el botón muerto tras una denegación y en
+    // Android < 13, donde el manifiesto retira READ_EXTERNAL_STORAGE.
+    let result: ImagePicker.ImagePickerResult;
+    try {
+      result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.88
+      });
+    } catch {
+      setState("error");
+      return;
+    }
+    if (result.canceled || !result.assets?.[0]?.uri) return;
 
     const uri = result.assets[0].uri;
     setPreview(uri);

@@ -2,6 +2,7 @@ import * as React from "react";
 import { Pressable, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withSequence,
@@ -10,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import Svg, { Polygon } from "react-native-svg";
+import { useI18n } from "@/lib/i18n";
 import { colors } from "@/theme";
 
 const STAR_POINTS =
@@ -49,9 +51,11 @@ function PopStar({
 }) {
   const scale = useSharedValue(1);
   const rotate = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
 
   React.useEffect(() => {
-    if (popKey === 0 || !filled) return;
+    // Reduce Motion: la estrella cambia de estado sin salto ni giro.
+    if (popKey === 0 || !filled || reduceMotion) return;
     scale.value = withDelay(
       popDelay,
       withSequence(
@@ -67,7 +71,7 @@ function PopStar({
         withSpring(0, { damping: 10, stiffness: 300 })
       )
     );
-  }, [popKey, filled, popDelay, scale, rotate]);
+  }, [popKey, filled, popDelay, scale, rotate, reduceMotion]);
 
   const style = useAnimatedStyle(
     () => ({
@@ -94,6 +98,7 @@ type StarRatingProps = {
 
 /** Fila de 1-5 estrellas. Interactiva (con pop en cascada) o de solo lectura. */
 export function StarRating({ value, onChange, size = 28, gap = 6, color }: StarRatingProps) {
+  const { t } = useI18n();
   const starColor = color ?? (colors.gold as string);
   const [popKey, setPopKey] = React.useState(0);
 
@@ -128,7 +133,8 @@ export function StarRating({ value, onChange, size = 28, gap = 6, color }: StarR
             onPress={() => select(star)}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={`${star} estrellas`}
+            accessibilityLabel={t("a11y.stars", { count: star })}
+            accessibilityState={{ selected: star === Math.round(value) }}
           >
             {glyph}
           </Pressable>

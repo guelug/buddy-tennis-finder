@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Linking, Text } from "react-native";
+import { Alert, Text } from "react-native";
+import { openExternalLink } from "@/lib/open-link";
 import { router } from "expo-router";
 import { Card } from "@/components/card";
 import { PrimaryButton } from "@/components/primary-button";
@@ -53,7 +54,7 @@ export default function DeleteAccountScreen() {
         {user && isConfigured ? (
           <PrimaryButton label={busy ? t("delete.deleting") : t("delete.button")} disabled={busy} variant="outline" onPress={confirmDelete} />
         ) : (
-          <PrimaryButton label={t("delete.email")} onPress={() => Linking.openURL("mailto:support@puchica.uk?subject=Delete%20MatchPoint%20Tennis%20account")} />
+          <PrimaryButton label={t("delete.email")} onPress={() => void openExternalLink("mailto:support@puchica.uk?subject=Delete%20MatchPoint%20Tennis%20account", t("common.openLinkFailed"))} />
         )}
       </Card>
       <Card>

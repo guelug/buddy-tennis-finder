@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyThemeColors, colors, type ThemeColorMode } from "../src/theme/tokens";
+import { applyThemeColors, colors, shareCard, type ThemeColorMode } from "../src/theme/tokens";
 
 function luminance(hex: string) {
   const channels = hex
@@ -63,3 +63,27 @@ test("los rellenos de progreso mantienen contraste con su tinta en ambos temas",
 });
 
 test.after(() => applyThemeColors("dark"));
+
+/**
+ * La tarjeta de resultado se exporta como imagen: su paleta es fija (no sigue
+ * el tema) y cada tinta debe leerse sobre el verde noche del fondo.
+ */
+test("la tarjeta para compartir mantiene contraste AA y no depende del tema", () => {
+  for (const mode of ["dark", "light"] satisfies ThemeColorMode[]) {
+    applyThemeColors(mode);
+    const pairs = [
+      ["tinta", shareCard.ink, shareCard.background],
+      ["tinta de apoyo", shareCard.inkMuted, shareCard.background],
+      ["tinta suave", shareCard.inkSoft, shareCard.background],
+      ["acento", shareCard.accent, shareCard.background],
+      ["oro", shareCard.gold, shareCard.background],
+      ["tinta sobre acento", shareCard.onAccent, shareCard.accent]
+    ] as const;
+    for (const [label, foreground, background] of pairs) {
+      assert.ok(
+        contrast(foreground, background) >= 4.5,
+        `${label} no cumple AA en la tarjeta (${mode}): ${foreground} sobre ${background}`
+      );
+    }
+  }
+});

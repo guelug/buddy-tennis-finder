@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import Animated, { FadeInUp } from "react-native-reanimated";
+import Animated, { FadeInUp, useReducedMotion } from "react-native-reanimated";
 import { Icon } from "@/components/icon";
 import { LiveBackground } from "@/components/live-visuals";
 import { LoadingView } from "@/components/loading-view";
@@ -34,6 +34,7 @@ export default function AssistantScreen() {
   const { user } = useAuth();
   const { buddy } = useMatchBuddy();
   const { t, lang } = useI18n();
+  const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const [context, setContext] = useState<AssistantContext | null>(null);
@@ -102,7 +103,7 @@ export default function AssistantScreen() {
       if (generation === requestGeneration.current) {
         inFlight.current = false;
         setSending(false);
-        requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+        requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: !reduceMotion }));
       }
     }
   };
@@ -185,7 +186,7 @@ export default function AssistantScreen() {
                       key={action.id}
                       accessibilityRole="button"
                       onPress={() => router.push(action.route as never)}
-                      style={{ alignItems: "center", backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.pill, borderWidth: 1, flexDirection: "row", gap: spacing.xs, minHeight: 40, paddingHorizontal: spacing.md }}
+                      style={{ alignItems: "center", backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.pill, borderWidth: 1, flexDirection: "row", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.md }}
                     >
                       <Icon name="chevron-right" size={13} color={colors.neon as string} />
                       <Text style={{ ...typography.footnote, color: colors.neon, fontWeight: "800" }}>{t(action.labelKey)}</Text>
@@ -226,7 +227,9 @@ export default function AssistantScreen() {
             style={{ ...typography.body, backgroundColor: colors.background, borderColor: colors.border, borderRadius: radii.pill, borderWidth: 1, color: colors.textPrimary, flex: 1, minHeight: 48, paddingHorizontal: spacing.md }}
           />
           <Pressable
+            accessibilityRole="button"
             accessibilityLabel={t("assistant.send")}
+            accessibilityState={{ disabled: !input.trim() || sending }}
             disabled={!input.trim() || sending}
             onPress={() => void send()}
             style={{ alignItems: "center", backgroundColor: input.trim() ? colors.accentFill : colors.border, borderRadius: 24, height: 48, justifyContent: "center", width: 48 }}

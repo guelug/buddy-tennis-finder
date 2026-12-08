@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Avatar } from "@/components/avatar";
@@ -26,7 +26,9 @@ export default function PublicLeagueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user, isConfigured } = useAuth();
   const { t } = useI18n();
-  const league = findPublicLeague(id);
+  // findPublicLeague crea un objeto nuevo en cada llamada; sin memo, `load`
+  // cambiaba en cada render y el efecto releía los miembros en bucle.
+  const league = useMemo(() => findPublicLeague(id), [id]);
   const [members, setMembers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,12 @@ export default function PublicLeagueScreen() {
             <Text style={{ ...typography.headline, color: colors.textPrimary, textAlign: "center" }}>
               {t("league.detail.notFound")}
             </Text>
+            {/* Abierta por enlace no hay historial: sin esto no había salida. */}
+            <PrimaryButton
+              label={t("common.back")}
+              variant="outline"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/liga"))}
+            />
           </Card>
         </ScreenShell>
       </LiveBackground>

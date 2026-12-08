@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming
@@ -28,6 +29,8 @@ export function SectionTitle({ title, actionLabel, onAction, live }: SectionTitl
       </View>
       {actionLabel && onAction ? (
         <Pressable
+          accessibilityRole="button"
+          hitSlop={12}
           onHoverIn={() => setHovered(true)}
           onHoverOut={() => setHovered(false)}
           onPress={onAction}
@@ -53,8 +56,15 @@ export function SectionTitle({ title, actionLabel, onAction, live }: SectionTitl
 function PulseDot() {
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
+  const reduceMotion = useReducedMotion();
 
   React.useEffect(() => {
+    // Reduce Motion: punto fijo, sin onda expansiva en bucle.
+    if (reduceMotion) {
+      scale.value = 1;
+      opacity.value = 1;
+      return;
+    }
     scale.value = withRepeat(
       withTiming(2.2, { duration: 900, easing: Easing.out(Easing.quad) }),
       -1,
@@ -65,7 +75,7 @@ function PulseDot() {
       -1,
       false
     );
-  }, [scale, opacity]);
+  }, [scale, opacity, reduceMotion]);
 
   const ringStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],

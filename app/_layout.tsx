@@ -101,6 +101,7 @@ function RootLayoutContent() {
               <Stack.Screen name="private-league" options={{ title: t("nav.privateLeague") }} />
               <Stack.Screen name="invite" options={{ title: t("nav.inviteFriends") }} />
               <Stack.Screen name="progress" options={{ title: t("progress.title") }} />
+              <Stack.Screen name="record-doubles" options={{ title: t("doubles.title") }} />
               <Stack.Screen
                 name="assistant"
                 options={{
