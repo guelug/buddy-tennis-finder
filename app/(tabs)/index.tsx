@@ -228,9 +228,10 @@ function DiscoverNative() {
 
         {duo.twoColumn ? (
           <AdaptiveSplit
-            primary={duo.tableTop ? discoverSearch : discoverBody}
+            primary={duo.tableTop ? <View /> : discoverBody}
             secondary={duo.tableTop ? (
               <>
+                {discoverSearch}
                 {discoverRest}
                 <CandidateResults state={state} />
               </>

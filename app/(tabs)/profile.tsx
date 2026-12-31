@@ -339,7 +339,7 @@ function ProfileNative() {
                 <Icon name="map-pin" size={12} color={colors.neon as string} />
                 <Text style={{ ...typography.caption, color: colors.neon, fontWeight: "700" }}>{formatLocation(player)}</Text>
               </View>
-              <BadgeRow badges={data.badges} />
+              {duo.tableTop ? null : <BadgeRow badges={data.badges} />}
             </View>
 
             {duo.tableTop ? null : (

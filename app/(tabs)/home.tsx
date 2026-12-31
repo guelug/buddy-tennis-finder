@@ -135,8 +135,18 @@ export default function HomeScreen() {
 
         {wideHome ? (
           <AdaptiveSplit
-            primary={<NextMatchCard proposal={nextMatch} club={nextClub} player={player} desktop={wideHome} />}
-            secondary={isWebDesktop ? <DesktopPulse player={player} proposals={proposals} clubs={clubs} /> : <InviteFriendsCard playerName={player?.name} desktop={wideHome} />}
+            primary={<NextMatchCard proposal={nextMatch} club={nextClub} player={player} desktop={wideHome} hideCta={duo.tableTop} />}
+            secondary={isWebDesktop ? <DesktopPulse player={player} proposals={proposals} clubs={clubs} /> : (
+              <>
+                {duo.tableTop && (!nextMatch || !nextClub) ? (
+                  <PrimaryButton label={t("home.nextMatch.cta")} onPress={() => router.push("/")} />
+                ) : null}
+                {duo.tableTop && nextMatch && nextClub ? (
+                  <PrimaryButton label={t("common.directions")} variant="outline" onPress={() => openInWaze(nextClub.latitude, nextClub.longitude, nextClub.name)} />
+                ) : null}
+                <InviteFriendsCard playerName={player?.name} desktop={wideHome} />
+              </>
+            )}
           />
         ) : <NextMatchCard proposal={nextMatch} club={nextClub} player={player} />}
 
@@ -321,7 +331,7 @@ function DesktopPulse({ player, proposals, clubs }: { player: Player | null; pro
 
 function PulseMetric({ value, label }: { value: string | number; label: string }) { return <View style={{ backgroundColor: colors.courtLight, borderRadius: radii.md, flex: 1, padding: spacing.md }}><Text style={{ ...broadcast.stat, color: colors.neon, fontSize: 25 }}>{value}</Text><Text style={{ ...typography.footnote, color: colors.textSecondary }}>{label}</Text></View>; }
 
-function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?: MatchProposal; club?: Club; player: Player | null; desktop?: boolean }) {
+function NextMatchCard({ proposal, club, player, desktop = false, hideCta = false }: { proposal?: MatchProposal; club?: Club; player: Player | null; desktop?: boolean; hideCta?: boolean }) {
   const { isLight } = useThemeMode();
   const { t, lang } = useI18n();
   const { height } = useWindowDimensions();
@@ -367,6 +377,7 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
           >
             {t("home.nextMatch.emptySubtitle")}
           </Text>
+          {hideCta ? null : (
           <View style={{ maxWidth: tallCard ? 260 : undefined }}>
             <PrimaryButton
               label={t("home.nextMatch.cta")}
@@ -379,6 +390,7 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
               onPress={() => router.push("/")}
             />
           </View>
+          )}
         </View>
       </ImageBackground>
     );
@@ -411,6 +423,7 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
             <Text style={{ ...typography.caption, color: isLight ? colors.textPrimary : "#fff", flex: 1 }}>
               {t("home.nextMatch.confirmed")}
             </Text>
+            {hideCta ? null : (
             <Pressable
               onPress={() => openInWaze(club.latitude, club.longitude, club.name)}
               style={{
@@ -428,6 +441,7 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
               <WazeLogo size={24} variant="brand" />
               <Text style={{ ...typography.caption, color: colors.textPrimary, fontWeight: "800" }}>{t("common.directions")}</Text>
             </Pressable>
+            )}
           </View>
         </View>
       </ImageBackground>
