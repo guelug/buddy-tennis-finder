@@ -32,8 +32,9 @@ export type DuoLayout = {
   hingeAvailable: boolean;
 };
 
-const OPEN_MIN_WIDTH = 700;
-const OPEN_MIN_HEIGHT = 640;
+/** Inner portrait is about 669 pt wide; the outer display stays near 466. */
+const OPEN_MIN_WIDTH = 600;
+const OPEN_MIN_HEIGHT = 600;
 
 export function activeDivision(divisions: ReservedRegion[]): ReservedRegion | null {
   return divisions.find((region) => region.active && region.width > 0 && region.height > 0) ?? null;
@@ -64,7 +65,7 @@ export function resolveDuoLayout(input: {
   const wideContainer = input.width >= OPEN_MIN_WIDTH && input.height >= OPEN_MIN_HEIGHT;
   // iPad stays on the existing tablet layout. Duo inner display is regular/regular
   // on a phone; hinge presence is a capability check, not a pose signal.
-  const twoColumn = !input.isPad && (regular || Boolean(fold) || (Boolean(input.hingeAvailable) && wideContainer));
+  const twoColumn = !input.isPad && (regular || Boolean(fold) || wideContainer);
   const book = twoColumn && axis === "vertical";
   const tableTop = twoColumn && axis === "horizontal";
   const pose: DuoPose = !twoColumn ? "compact" : tableTop ? "tabletop" : book ? "book" : "open";

@@ -13,6 +13,13 @@ test("el iPhone cerrado conserva el layout compacto aunque el contenedor sea anc
   });
   assert.equal(layout.pose, "compact");
   assert.equal(layout.twoColumn, false);
+
+  const closedBySize = resolveDuoLayout({
+    width: 844,
+    height: 390,
+    hingeAvailable: false
+  });
+  assert.equal(closedBySize.twoColumn, false);
 });
 
 test("el iPhone Duo abierto usa dos columnas por size class regular", () => {
@@ -56,6 +63,18 @@ test("el pliegue horizontal activo produce table-top", () => {
   assert.equal(layout.pose, "tabletop");
   assert.equal(layout.tableTop, true);
   assert.equal(foldAxisFor({ x: 0, y: 430, width: 1260, height: 30, active: true }), "horizontal");
+});
+
+test("el inner display en vertical usa dos columnas aunque mida menos de 700 pt", () => {
+  const layout = resolveDuoLayout({
+    width: 669,
+    height: 951,
+    horizontalSizeClass: "unspecified",
+    verticalSizeClass: "unspecified",
+    hingeAvailable: false
+  });
+  assert.equal(layout.twoColumn, true);
+  assert.equal(layout.pose, "open");
 });
 
 test("el inner display regular activa dos columnas aunque la bisagra aún no haya emitido", () => {
