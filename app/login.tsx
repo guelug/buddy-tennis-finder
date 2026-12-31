@@ -493,8 +493,14 @@ export default function LoginScreen() {
   // Desktop (≥1024): split-screen — panel de marca a la izquierda, login a la derecha.
   // -------------------------------------------------------------------------
   if (splitLogin) {
-    const bookPane = duo.book && duo.fold ? Math.max(280, duo.fold.x) : undefined;
+    const bookPane = duo.book && duo.fold ? Math.max(280, duo.fold.x - 8) : undefined;
     const tableTopBrand = duo.tableTop && duo.fold ? Math.max(220, duo.fold.y) : undefined;
+    // LiveBackground defaults to width/minWidth 100%. An undefined width does not
+    // clear that, so the open split must set an explicit pane width.
+    const openSplit = duo.twoColumn && !duo.book && !duo.tableTop;
+    const openBrandWidth = openSplit ? Math.round(viewportWidth * 0.5) : undefined;
+    const openFormWidth = openBrandWidth ? viewportWidth - openBrandWidth : undefined;
+    const narrowOpenPane = openBrandWidth != null && openBrandWidth < 420;
     return (
       <View style={{ flex: 1, flexDirection: duo.tableTop ? "column" : "row", gap: duo.book ? Math.max(duo.foldGap, 16) : duo.tableTop ? Math.max(duo.foldGap, 16) : 0, backgroundColor: pageBackground, minHeight: viewportHeight, overflow: "hidden" }}>
         <LiveBackground
@@ -502,29 +508,29 @@ export default function LoginScreen() {
           lightSource={bgLoginLiveLight}
           overlay={isLight ? 0.32 : 0.46}
           style={{
-            flex: duo.tableTop || duo.book ? 0 : 1.15,
-            flexGrow: duo.tableTop || duo.book ? 0 : 1.15,
+            flex: duo.tableTop || duo.book ? 0 : 1,
+            flexGrow: duo.tableTop || duo.book ? 0 : 1,
             height: tableTopBrand,
             maxHeight: tableTopBrand,
             minHeight: tableTopBrand ?? 0,
             minWidth: 0,
-            width: bookPane ?? "100%",
+            width: duo.book ? bookPane : duo.tableTop || !openSplit ? "100%" : openBrandWidth,
             justifyContent: "center",
             overflow: "hidden",
-            padding: duo.tableTop || duo.book ? spacing.lg : spacing.xxxl
+            padding: duo.tableTop || duo.book || narrowOpenPane ? spacing.lg : spacing.xxxl
           }}
         >
           <Animated.View entering={FadeIn.duration(600)} style={{ gap: duo.tableTop ? spacing.md : spacing.xl, maxWidth: bookPane ? bookPane - 32 : 720, alignSelf: "center", width: "100%" }}>
             <BrandLockup size={duo.tableTop ? "md" : "lg"} light={isLight} />
 
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xl, flexWrap: "wrap" }}>
-              <View style={{ flex: 1, gap: spacing.lg, minWidth: duo.book ? 0 : 280 }}>
+              <View style={{ flex: 1, gap: spacing.lg, minWidth: duo.book || narrowOpenPane ? 0 : 280 }}>
                 <Text
                   style={{
                     ...broadcast.hero,
                     color: isLight ? "#102016" : "#FFFFFF",
-                    fontSize: duo.tableTop ? 32 : duo.book ? 34 : 50,
-                    lineHeight: duo.tableTop ? 36 : duo.book ? 38 : 52,
+                    fontSize: duo.tableTop ? 32 : duo.book || narrowOpenPane ? 34 : 50,
+                    lineHeight: duo.tableTop ? 36 : duo.book || narrowOpenPane ? 38 : 52,
                     textShadowColor: isLight ? "rgba(255,255,255,0.6)" : "rgba(2,5,3,0.85)",
                     textShadowOffset: { width: 0, height: 2 },
                     textShadowRadius: 14
@@ -536,7 +542,7 @@ export default function LoginScreen() {
                   {t("auth.desktopBody")}
                 </Text>
               </View>
-              {duo.tableTop || duo.book ? null : <LiveBallStage label="APP" size={120} />}
+              {duo.tableTop || duo.book || narrowOpenPane ? null : <LiveBallStage label="APP" size={120} />}
             </View>
 
             {duo.tableTop ? null : <LandingFeatureCards />}
@@ -546,14 +552,14 @@ export default function LoginScreen() {
         <ScrollView
           style={{
             flex: 1,
-            minWidth: duo.twoColumn ? 0 : 420,
-            width: duo.book && duo.fold ? Math.max(280, viewportWidth - (duo.fold.x + duo.fold.width)) : undefined
+            minWidth: 0,
+            width: duo.book && duo.fold ? Math.max(280, viewportWidth - (duo.fold.x + duo.fold.width)) : openFormWidth
           }}
           contentContainerStyle={{
             alignItems: "center",
             flexGrow: 1,
             justifyContent: "center",
-            padding: duo.tableTop ? spacing.md : spacing.xxl
+            padding: duo.tableTop ? spacing.md : narrowOpenPane ? spacing.lg : spacing.xxl
           }}
         >
           {loginCard}
