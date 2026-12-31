@@ -96,7 +96,7 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
     >
       <View
         style={{
-          flexGrow: 1,
+          flexGrow: bookMetrics ? 0 : 1,
           flexShrink: 1,
           gap: spacing.lg,
           minWidth: 0,
@@ -108,7 +108,7 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
       <View style={{ width: bookMetrics ? bookMetrics.gap : splitGap }} />
       <View
         style={{
-          flexGrow: 1,
+          flexGrow: bookMetrics ? 0 : 1,
           flexShrink: 1,
           gap: spacing.lg,
           minWidth: 0,

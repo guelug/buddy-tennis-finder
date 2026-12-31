@@ -522,7 +522,7 @@ export default function OnboardingScreen() {
                   <PrimaryButton label={t("onboarding.back")} variant="outline" onPress={goBack} disabled={saving} />
                 </View>
               ) : null}
-              <View style={{ flex: duo.book ? 1 : step > 0 ? 1.4 : 1 }}>
+              <View style={{ flex: duo.book ? 1 : step > 0 ? 1.4 : 1, marginLeft: duo.book ? 8 : 0 }}>
                 {/* El botón nunca se deshabilita por falta de respuesta: al
                     pulsarlo se marca la pregunta como tocada y aparece la pista
                     que explica qué falta. Deshabilitarlo dejaba al usuario
@@ -1126,8 +1126,9 @@ function SkillAxisInput({ label, value, onChange }: { label: string; value: numb
 
 function BrandBadge() {
   const { isLight } = useThemeMode();
+  const duo = useDuoLayout();
   return (
-    <View style={{ alignItems: "center", alignSelf: "center" }}>
+    <View style={{ alignItems: duo.book ? "flex-start" : "center", alignSelf: duo.book ? "flex-start" : "center" }}>
       <BrandLockup size="sm" light={isLight} />
     </View>
   );

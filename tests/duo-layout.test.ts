@@ -131,9 +131,9 @@ test("las grillas Duo usan un número par de columnas", () => {
 
 test("las columnas libro reservan el pliegue aunque el host esté inset", () => {
   const metrics = bookColumnMetrics(24, 903, { x: 455.5, y: 0, width: 40, height: 669, active: true });
-  assert.equal(metrics.leftWidth, 431.5);
-  assert.equal(metrics.gap, 40);
-  assert.equal(metrics.rightWidth, 431.5);
+  assert.equal(metrics.leftWidth, 423.5);
+  assert.equal(metrics.gap, 56);
+  assert.equal(metrics.rightWidth, 423.5);
 });
 
 test("table-top mueve un bloque compacto fuera del pliegue", () => {

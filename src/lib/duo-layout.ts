@@ -153,15 +153,17 @@ export function tableTopPrimaryPlacement(
   };
 }
 
-/** Place the book gap on the fold, even when the host is inset from the window. */
+/** Keep book columns off the hinge, even when the host is inset from the window. */
+const BOOK_FOLD_CLEARANCE = 8;
+
 export function bookColumnMetrics(
   hostX: number,
   hostWidth: number,
   fold: ReservedRegion
 ): { leftWidth: number; gap: number; rightWidth: number } {
-  const leftWidth = Math.max(0, fold.x - hostX);
-  const rightStart = Math.max(leftWidth, fold.x + fold.width - hostX);
-  const rightWidth = Math.max(0, hostX + hostWidth - (fold.x + fold.width));
+  const leftWidth = Math.max(0, fold.x - hostX - BOOK_FOLD_CLEARANCE);
+  const rightStart = Math.max(leftWidth, fold.x + fold.width - hostX + BOOK_FOLD_CLEARANCE);
+  const rightWidth = Math.max(0, hostWidth - rightStart);
   return {
     leftWidth,
     gap: Math.max(0, rightStart - leftWidth),

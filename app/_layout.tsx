@@ -15,7 +15,7 @@ import { initCrashReporting } from "@/lib/crash-reporting";
 import { primeFeedback } from "@/lib/feedback";
 import { getLocalAIAvailability } from "@/lib/matchpoint-assistant";
 import { useAppFonts } from "@/lib/use-app-fonts";
-import { DuoLayoutProvider } from "@/lib/duo-layout-context";
+import { DuoLayoutProvider, useDuoLayout } from "@/lib/duo-layout-context";
 import { colors, ThemeModeProvider, useThemeMode } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
@@ -72,6 +72,7 @@ export default function RootLayout() {
 function RootLayoutContent() {
   const { isLight } = useThemeMode();
   const { t } = useI18n();
+  const duo = useDuoLayout();
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: isLight ? "#F6F9F3" : colors.background }}>
@@ -81,6 +82,7 @@ function RootLayoutContent() {
             <Stack
               screenOptions={{
                 headerLargeTitle: false,
+                headerTitleAlign: duo.book ? "left" : "center",
                 headerShadowVisible: false,
                 headerStyle: { backgroundColor: colors.surface },
                 headerTintColor: colors.textPrimary,

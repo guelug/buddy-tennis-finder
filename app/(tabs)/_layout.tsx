@@ -92,6 +92,7 @@ export default function TabsLayout() {
   const { isLight } = useThemeMode();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const duo = useDuoLayout();
   const [coachOnly, setCoachOnly] = useState(false);
 
   useEffect(() => {
@@ -124,7 +125,7 @@ export default function TabsLayout() {
           headerShown: !isDesktop,
           headerShadowVisible: false,
           headerTransparent: false,
-          headerTitleAlign: "center",
+          headerTitleAlign: duo.book ? "left" : "center",
           headerStatusBarHeight: isWeb ? undefined : statusBarTopInset(insets.top),
           headerLeft: () => (
             <View style={{ paddingLeft: spacing.xs, justifyContent: "center" }}>
