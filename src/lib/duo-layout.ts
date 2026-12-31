@@ -153,6 +153,35 @@ export function tableTopPrimaryPlacement(
   };
 }
 
+/**
+ * Table-top split: keep a short primary pane above the fold and start the
+ * secondary pane below it. Tall primary blocks keep the existing placement.
+ */
+export function tableTopSplitClearance(
+  hostY: number,
+  primaryHeight: number,
+  fold: ReservedRegion
+): { lead: number; upperMinHeight: number; spacer: number } {
+  const clearance = 12;
+  const foldTop = fold.y;
+  const clearBelow = fold.y + fold.height + clearance;
+  const primaryBottom = hostY + primaryHeight;
+  if (hostY < foldTop && primaryBottom <= foldTop - clearance) {
+    return {
+      lead: 0,
+      upperMinHeight: Math.max(primaryHeight, foldTop - clearance - hostY),
+      spacer: Math.max(fold.height, clearance) + clearance * 2
+    };
+  }
+  const placed = tableTopPrimaryPlacement(hostY, primaryHeight, fold);
+  const afterPrimary = hostY + placed.lead + primaryHeight;
+  return {
+    lead: placed.lead,
+    upperMinHeight: 0,
+    spacer: afterPrimary < clearBelow ? clearBelow - afterPrimary : Math.max(fold.height, clearance)
+  };
+}
+
 /** Keep book columns off the hinge, even when the host is inset from the window. */
 const BOOK_FOLD_CLEARANCE = 8;
 

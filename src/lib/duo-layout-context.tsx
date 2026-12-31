@@ -42,8 +42,8 @@ export function DuoLayoutProvider({ children }: { children: ReactNode }) {
       horizontalSizeClass: native.horizontalSizeClass,
       verticalSizeClass: native.verticalSizeClass,
       hingeAvailable: native.hingeAvailable,
-      divisions: native.divisions,
-      occlusions: native.occlusions,
+      divisions: scaleRegions(native.divisions, native.width, native.height, window.width, window.height),
+      occlusions: scaleRegions(native.occlusions, native.width, native.height, window.width, window.height),
       isPad: Platform.OS === "ios" && Platform.isPad
     });
     return next;
@@ -54,4 +54,24 @@ export function DuoLayoutProvider({ children }: { children: ReactNode }) {
 
 export function useDuoLayout() {
   return useContext(DuoLayoutContext);
+}
+
+function scaleRegions(
+  regions: DuoNativeSnapshot["divisions"],
+  nativeWidth: number,
+  nativeHeight: number,
+  width: number,
+  height: number
+) {
+  if (nativeWidth <= 0 || nativeHeight <= 0 || width <= 0 || height <= 0) return regions;
+  const scaleX = width / nativeWidth;
+  const scaleY = height / nativeHeight;
+  if (Math.abs(scaleX - 1) < 0.01 && Math.abs(scaleY - 1) < 0.01) return regions;
+  return regions.map((region) => ({
+    ...region,
+    x: region.x * scaleX,
+    y: region.y * scaleY,
+    width: region.width * scaleX,
+    height: region.height * scaleY
+  }));
 }

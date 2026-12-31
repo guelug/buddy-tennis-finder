@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout, tableTopPrimaryPlacement } from "../src/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout, tableTopPrimaryPlacement, tableTopSplitClearance } from "../src/lib/duo-layout";
 
 test("el iPhone cerrado conserva el layout compacto aunque el contenedor sea ancho", () => {
   const layout = resolveDuoLayout({
@@ -152,4 +152,12 @@ test("table-top mueve un bloque compacto fuera del pliegue", () => {
 
   const tall = tableTopPrimaryPlacement(200, 500, fold);
   assert.equal(tall.lead, 0);
+});
+
+test("table-top secondary pane starts below the fold", () => {
+  const fold = { x: 0, y: 455.5, width: 669, height: 40, active: true };
+  const clear = tableTopSplitClearance(180, 160, fold);
+  assert.equal(clear.lead, 0);
+  assert.ok(clear.upperMinHeight >= 455.5 - 12 - 180);
+  assert.ok(180 + clear.upperMinHeight + clear.spacer >= 455.5 + 40 + 12);
 });

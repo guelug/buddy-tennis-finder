@@ -2,7 +2,7 @@ import { Children, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { View } from "react-native";
 import { spacing } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
-import { bookColumnMetrics, evenColumnCount, tableTopPrimaryPlacement } from "@/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount, tableTopSplitClearance } from "@/lib/duo-layout";
 
 type AdaptiveSplitProps = {
   primary: ReactNode;
@@ -24,6 +24,7 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
   const primaryRef = useRef<View>(null);
   const [tableSpacer, setTableSpacer] = useState(Math.max(layout.foldGap, spacing.md));
   const [tableLead, setTableLead] = useState(0);
+  const [tableUpperMin, setTableUpperMin] = useState(0);
   const tableLeadRef = useRef(0);
   const [hostWidth, setHostWidth] = useState(0);
   const [hostFrame, setHostFrame] = useState<HostFrame>({ x: 0, width: 0 });
@@ -47,15 +48,17 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
     if (!layout.tableTop || !layout.fold) {
       setTableSpacer(Math.max(layout.foldGap, spacing.md));
       setTableLead(0);
+      setTableUpperMin(0);
       return;
     }
     const fold = layout.fold;
     primaryRef.current?.measureInWindow((_x, y, _w, height) => {
       const naturalY = y - tableLeadRef.current;
-      const placed = tableTopPrimaryPlacement(naturalY, height, fold);
+      const placed = tableTopSplitClearance(naturalY, height, fold);
       tableLeadRef.current = placed.lead;
       setTableLead(placed.lead);
-      setTableSpacer(Math.max(layout.foldGap, spacing.md, placed.spacer) + 12);
+      setTableUpperMin(placed.upperMinHeight);
+      setTableSpacer(Math.max(layout.foldGap, spacing.md, placed.spacer));
     });
   }, [layout.fold, layout.foldGap, layout.tableTop]);
 
@@ -79,8 +82,10 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
     return (
       <View ref={hostRef} onLayout={measureTableTop} style={{ width: "100%" }}>
         {tableLead > 0 ? <View style={{ height: tableLead }} /> : null}
-        <View ref={primaryRef} onLayout={measureTableTop} style={{ gap: spacing.lg, width: "100%" }}>
-          {primary}
+        <View style={{ minHeight: tableUpperMin || undefined, width: "100%" }}>
+          <View ref={primaryRef} onLayout={measureTableTop} style={{ gap: spacing.lg, width: "100%" }}>
+            {primary}
+          </View>
         </View>
         <View style={{ height: tableSpacer }} />
         <View style={{ gap: spacing.lg, width: "100%" }}>{secondary}</View>
