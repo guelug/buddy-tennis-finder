@@ -144,7 +144,15 @@ export default function HomeScreen() {
                 {duo.tableTop && nextMatch && nextClub ? (
                   <PrimaryButton label={t("common.directions")} variant="outline" onPress={() => openInWaze(nextClub.latitude, nextClub.longitude, nextClub.name)} />
                 ) : null}
-                <InviteFriendsCard playerName={player?.name} desktop={wideHome} />
+                {duo.tableTop ? (
+                  <PrimaryButton
+                    label={t("invite.message")}
+                    icon={<Icon name="send" size={17} color={colors.textOnBrand as string} />}
+                    onPress={() => void shareAppInvite(player?.name?.trim() || t("invite.fallbackName"))}
+                  />
+                ) : (
+                  <InviteFriendsCard playerName={player?.name} desktop={wideHome} />
+                )}
               </>
             )}
           />
