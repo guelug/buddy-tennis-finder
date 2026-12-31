@@ -124,6 +124,31 @@ export default function RecordDoublesScreen() {
 
   const canSubmit = Boolean(clubId) && Boolean(partnerId) && rivalIds.length === 2 && !busy;
 
+  const partnerCard = (
+    <Card style={{ gap: spacing.sm }}>
+      <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.partner")}</Text>
+      {suggestedPartner && suggestedPartner === partnerId ? (
+        <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
+          <Icon name="star" size={13} color={colors.neon as string} />
+          <Text style={{ ...typography.footnote, color: colors.neon }}>{t("doubles.usualPartner")}</Text>
+        </View>
+      ) : null}
+      <PersonPicker people={people} selected={partnerId ? [partnerId] : []} onToggle={(id) => setPartnerId((current) => (current === id ? "" : id))} />
+    </Card>
+  );
+
+  const rivalsCard = (
+    <Card style={{ gap: spacing.sm }}>
+      <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.rivals")}</Text>
+      <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.rivalsHint")}</Text>
+      <PersonPicker
+        people={people.filter((item) => item.id !== partnerId)}
+        selected={rivalIds}
+        onToggle={toggleRival}
+      />
+    </Card>
+  );
+
   const submit = async () => {
     if (!canSubmit) return;
     setBusy(true);
@@ -168,32 +193,10 @@ export default function RecordDoublesScreen() {
           <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.subtitle")}</Text>
 
         <AdaptiveSplit
-          primary={(
-            <>
-          <Card style={{ gap: spacing.sm }}>
-            <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.partner")}</Text>
-            {suggestedPartner && suggestedPartner === partnerId ? (
-              <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
-                <Icon name="star" size={13} color={colors.neon as string} />
-                <Text style={{ ...typography.footnote, color: colors.neon }}>{t("doubles.usualPartner")}</Text>
-              </View>
-            ) : null}
-            <PersonPicker people={people} selected={partnerId ? [partnerId] : []} onToggle={(id) => setPartnerId((current) => (current === id ? "" : id))} />
-          </Card>
-
-          <Card style={{ gap: spacing.sm }}>
-            <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.rivals")}</Text>
-            <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.rivalsHint")}</Text>
-            <PersonPicker
-              people={people.filter((item) => item.id !== partnerId)}
-              selected={rivalIds}
-              onToggle={toggleRival}
-            />
-          </Card>
-            </>
-          )}
+          primary={duo.tableTop ? partnerCard : <>{partnerCard}{rivalsCard}</>}
           secondary={(
             <>
+          {duo.tableTop ? rivalsCard : null}
           <Card style={{ gap: spacing.sm }}>
             <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.when")}</Text>
             <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.date")}</Text>

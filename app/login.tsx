@@ -495,12 +495,23 @@ export default function LoginScreen() {
   if (splitLogin) {
     const bookPane = duo.book && duo.fold ? Math.max(280, duo.fold.x - 8) : undefined;
     const tableTopBrand = duo.tableTop && duo.fold ? Math.max(220, duo.fold.y) : undefined;
-    // LiveBackground defaults to width/minWidth 100%. An undefined width does not
-    // clear that, so the open split must set an explicit pane width.
+    // LiveBackground defaults to width/minWidth 100%. Keep every split pane on a
+    // pixel width: switching from "100%" to a number leaves the brand pane full
+    // bleed after table-top unfolds, and the sign-in column collapses.
     const openSplit = duo.twoColumn && !duo.book && !duo.tableTop;
     const openBrandWidth = openSplit ? Math.round(viewportWidth * 0.5) : undefined;
-    const openFormWidth = openBrandWidth ? viewportWidth - openBrandWidth : undefined;
-    const narrowOpenPane = openBrandWidth != null && openBrandWidth < 420;
+    const brandWidth = duo.book && bookPane
+      ? bookPane
+      : duo.tableTop
+        ? viewportWidth
+        : (openBrandWidth ?? Math.round(viewportWidth * 0.5));
+    const formWidth = duo.book && duo.fold
+      ? Math.max(280, viewportWidth - (duo.fold.x + duo.fold.width))
+      : duo.tableTop
+        ? viewportWidth
+        : Math.max(0, viewportWidth - brandWidth);
+    const narrowOpenPane = openSplit && brandWidth < 420;
+    const brandHeight = tableTopBrand ?? viewportHeight;
     return (
       <View style={{ flex: 1, flexDirection: duo.tableTop ? "column" : "row", gap: duo.book ? Math.max(duo.foldGap, 16) : duo.tableTop ? Math.max(duo.foldGap, 16) : 0, backgroundColor: pageBackground, minHeight: viewportHeight, overflow: "hidden" }}>
         <LiveBackground
@@ -510,11 +521,11 @@ export default function LoginScreen() {
           style={{
             flex: duo.tableTop || duo.book ? 0 : 1,
             flexGrow: duo.tableTop || duo.book ? 0 : 1,
-            height: tableTopBrand,
-            maxHeight: tableTopBrand,
-            minHeight: tableTopBrand ?? 0,
+            height: brandHeight,
+            maxHeight: brandHeight,
+            minHeight: brandHeight,
             minWidth: 0,
-            width: duo.book ? bookPane : duo.tableTop || !openSplit ? "100%" : openBrandWidth,
+            width: brandWidth,
             justifyContent: "center",
             overflow: "hidden",
             padding: duo.tableTop || duo.book || narrowOpenPane ? spacing.lg : spacing.xxxl
@@ -553,7 +564,7 @@ export default function LoginScreen() {
           style={{
             flex: 1,
             minWidth: 0,
-            width: duo.book && duo.fold ? Math.max(280, viewportWidth - (duo.fold.x + duo.fold.width)) : openFormWidth
+            width: formWidth
           }}
           contentContainerStyle={{
             alignItems: "center",
