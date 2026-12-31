@@ -30,6 +30,7 @@ final class DuoLayoutObserver: NSObject {
   private var probe: DuoLayoutProbeView?
   private var onChange: (([String: Any]) -> Void)?
   private var displayLink: CADisplayLink?
+  private var lastPayload: NSDictionary?
 
   func start(onChange: @escaping ([String: Any]) -> Void) {
     self.onChange = onChange
@@ -48,7 +49,6 @@ final class DuoLayoutObserver: NSObject {
   }
 
   func snapshot() -> [String: Any] {
-    probe?.layoutIfNeeded()
     return probe?.snapshot() ?? fallbackSnapshot()
   }
 
@@ -78,7 +78,13 @@ final class DuoLayoutObserver: NSObject {
   }
 
   private func emit() {
-    onChange?(snapshot())
+    let payload = snapshot()
+    let boxed = payload as NSDictionary
+    if let lastPayload, lastPayload.isEqual(boxed) {
+      return
+    }
+    lastPayload = boxed
+    onChange?(payload)
   }
 
   private func keyWindow() -> UIWindow? {

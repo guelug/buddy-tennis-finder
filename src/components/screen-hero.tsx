@@ -42,9 +42,12 @@ export function ScreenHero({ hint, stats, bleed = spacing.base, rally = true }: 
       );
     });
   }, []);
+  const foldKey = duo.fold
+    ? `${duo.fold.x}:${duo.fold.y}:${duo.fold.width}:${duo.fold.height}:${duo.fold.active}`
+    : "";
   React.useEffect(() => {
     measureHost();
-  }, [measureHost, duo.book, duo.fold]);
+  }, [measureHost, duo.book, foldKey]);
   const bookMetrics =
     duo.book && duo.fold && hostFrame.width > 0
       ? bookColumnMetrics(hostFrame.x, hostFrame.width, duo.fold)

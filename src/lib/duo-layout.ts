@@ -42,6 +42,36 @@ export function activeDivision(divisions: ReservedRegion[]): ReservedRegion | nu
   return divisions.find((region) => region.active && region.width > 0 && region.height > 0) ?? null;
 }
 
+function sameRegion(left: ReservedRegion, right: ReservedRegion): boolean {
+  return (
+    left.active === right.active &&
+    Math.abs(left.x - right.x) < 0.5 &&
+    Math.abs(left.y - right.y) < 0.5 &&
+    Math.abs(left.width - right.width) < 0.5 &&
+    Math.abs(left.height - right.height) < 0.5
+  );
+}
+
+/** Native probes can repeat an unchanged fold snapshot several times a second. */
+export function sameDuoSnapshot(left: DuoNativeSnapshot, right: DuoNativeSnapshot): boolean {
+  if (
+    left.horizontalSizeClass !== right.horizontalSizeClass ||
+    left.verticalSizeClass !== right.verticalSizeClass ||
+    left.hingeAvailable !== right.hingeAvailable ||
+    left.hingeStatus !== right.hingeStatus ||
+    Math.abs(left.width - right.width) >= 0.5 ||
+    Math.abs(left.height - right.height) >= 0.5 ||
+    left.divisions.length !== right.divisions.length ||
+    left.occlusions.length !== right.occlusions.length
+  ) {
+    return false;
+  }
+  return (
+    left.divisions.every((region, index) => sameRegion(region, right.divisions[index])) &&
+    left.occlusions.every((region, index) => sameRegion(region, right.occlusions[index]))
+  );
+}
+
 export function foldAxisFor(region: ReservedRegion | null): "vertical" | "horizontal" | null {
   if (!region) return null;
   return region.height >= region.width ? "vertical" : "horizontal";

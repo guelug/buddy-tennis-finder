@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout, tableTopPrimaryPlacement, tableTopSplitClearance } from "../src/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout, sameDuoSnapshot, tableTopPrimaryPlacement, tableTopSplitClearance } from "../src/lib/duo-layout";
 
 test("el iPhone cerrado conserva el layout compacto aunque el contenedor sea ancho", () => {
   const layout = resolveDuoLayout({
@@ -152,6 +152,21 @@ test("table-top mueve un bloque compacto fuera del pliegue", () => {
 
   const tall = tableTopPrimaryPlacement(200, 500, fold);
   assert.equal(tall.lead, 0);
+});
+
+test("una instantánea nativa repetida no cuenta como cambio de layout", () => {
+  const snapshot = {
+    width: 669,
+    height: 951,
+    horizontalSizeClass: "regular" as const,
+    verticalSizeClass: "regular" as const,
+    hingeAvailable: true,
+    hingeStatus: "partiallyOpen" as const,
+    divisions: [{ x: 0, y: 455.5, width: 669, height: 40, active: true }],
+    occlusions: []
+  };
+  assert.equal(sameDuoSnapshot(snapshot, { ...snapshot, divisions: [{ ...snapshot.divisions[0], y: 455.6 }] }), true);
+  assert.equal(sameDuoSnapshot(snapshot, { ...snapshot, height: 669, width: 951 }), false);
 });
 
 test("table-top secondary pane starts below the fold", () => {

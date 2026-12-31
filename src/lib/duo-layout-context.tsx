@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import DuoLayoutNative, { type DuoNativeSnapshot } from "@/../modules/matchpoint-duo-layout/src";
-import { resolveDuoLayout, type DuoLayout } from "@/lib/duo-layout";
+import { resolveDuoLayout, sameDuoSnapshot, type DuoLayout } from "@/lib/duo-layout";
 
 const DuoLayoutContext = createContext<DuoLayout>(
   resolveDuoLayout({ width: 390, height: 844, hingeAvailable: false })
@@ -24,12 +24,15 @@ export function DuoLayoutProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (Platform.OS !== "ios" || !DuoLayoutNative) return;
+    const accept = (snapshot: DuoNativeSnapshot) => {
+      setNative((current) => (sameDuoSnapshot(current, snapshot) ? current : snapshot));
+    };
     try {
-      setNative(DuoLayoutNative.getSnapshot());
+      accept(DuoLayoutNative.getSnapshot());
     } catch {
-      setNative(EMPTY_SNAPSHOT);
+      accept(EMPTY_SNAPSHOT);
     }
-    const subscription = DuoLayoutNative.addListener("onLayoutChange", setNative);
+    const subscription = DuoLayoutNative.addListener("onLayoutChange", accept);
     return () => subscription.remove();
   }, []);
 

@@ -44,30 +44,37 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
     });
   }, []);
 
+  const foldKey = layout.fold
+    ? `${layout.fold.x}:${layout.fold.y}:${layout.fold.width}:${layout.fold.height}:${layout.fold.active}`
+    : "";
+
   const measureTableTop = useCallback(() => {
     if (!layout.tableTop || !layout.fold) {
-      setTableSpacer(Math.max(layout.foldGap, spacing.md));
-      setTableLead(0);
-      setTableUpperMin(0);
+      const spacer = Math.max(layout.foldGap, spacing.md);
+      setTableSpacer((current) => (Math.abs(current - spacer) < 0.5 ? current : spacer));
+      setTableLead((current) => (current === 0 ? current : 0));
+      setTableUpperMin((current) => (current === 0 ? current : 0));
+      tableLeadRef.current = 0;
       return;
     }
     const fold = layout.fold;
     primaryRef.current?.measureInWindow((_x, y, _w, height) => {
       const naturalY = y - tableLeadRef.current;
       const placed = tableTopSplitClearance(naturalY, height, fold);
+      const spacer = Math.max(layout.foldGap, spacing.md, placed.spacer);
       tableLeadRef.current = placed.lead;
-      setTableLead(placed.lead);
-      setTableUpperMin(placed.upperMinHeight);
-      setTableSpacer(Math.max(layout.foldGap, spacing.md, placed.spacer));
+      setTableLead((current) => (Math.abs(current - placed.lead) < 0.5 ? current : placed.lead));
+      setTableUpperMin((current) => (Math.abs(current - placed.upperMinHeight) < 0.5 ? current : placed.upperMinHeight));
+      setTableSpacer((current) => (Math.abs(current - spacer) < 0.5 ? current : spacer));
     });
-  }, [layout.fold, layout.foldGap, layout.tableTop]);
+  }, [foldKey, layout.fold, layout.foldGap, layout.tableTop]);
 
   // Fold regions can arrive after the first layout pass. Remeasure so a
   // control that landed on the hinge is moved without waiting for a resize.
   useEffect(() => {
     measureHost();
     measureTableTop();
-  }, [measureHost, measureTableTop, layout.book, layout.fold, layout.tableTop, layout.twoColumn]);
+  }, [measureHost, measureTableTop, layout.book, foldKey, layout.tableTop, layout.twoColumn]);
 
   if (!layout.twoColumn) {
     return (
@@ -139,6 +146,9 @@ export function AdaptiveGrid({ children, compactGap }: AdaptiveGridProps) {
   const gap = layout.twoColumn ? spacing.lg : (compactGap ?? spacing.sm);
   const hostRef = useRef<View>(null);
   const [hostFrame, setHostFrame] = useState<HostFrame>({ x: 0, width: 0 });
+  const foldKey = layout.fold
+    ? `${layout.fold.x}:${layout.fold.y}:${layout.fold.width}:${layout.fold.height}:${layout.fold.active}`
+    : "";
   const bookMetrics =
     layout.book && layout.fold && hostFrame.width > 0
       ? bookColumnMetrics(hostFrame.x, hostFrame.width, layout.fold)
@@ -154,7 +164,7 @@ export function AdaptiveGrid({ children, compactGap }: AdaptiveGridProps) {
 
   useEffect(() => {
     measureHost();
-  }, [measureHost, layout.book, layout.fold]);
+  }, [measureHost, layout.book, foldKey]);
 
   if (columns === 1) {
     return (

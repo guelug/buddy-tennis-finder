@@ -61,9 +61,12 @@ export default function AssistantScreen() {
     });
   };
 
+  const foldKey = duo.fold
+    ? `${duo.fold.x}:${duo.fold.y}:${duo.fold.width}:${duo.fold.height}:${duo.fold.active}`
+    : "";
   useEffect(() => {
     clearConversationFold();
-  }, [duo.tableTop, duo.fold, windowHeight]);
+  }, [duo.tableTop, foldKey, windowHeight]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
   const [provider, setProvider] = useState(() => t("assistant.provider.basic"));
