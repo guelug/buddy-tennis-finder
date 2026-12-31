@@ -17,6 +17,9 @@ import { PrimaryButton } from "@/components/primary-button";
 import { Avatar } from "@/components/avatar";
 import { AdPrivacyRow } from "@/components/ad-privacy-row";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
+import { TabScreenHeader } from "@/components/tab-screen-header";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { averageReviewSkills, SkillRadar, skillsFromRating } from "@/components/skill-radar";
 import { StarRating } from "@/components/star-rating";
 import { CountUp } from "@/components/count-up";
@@ -99,7 +102,7 @@ function ProfileWeb() {
   const { player, clubs } = data;
 
   return (
-    <LiveBackground overlay={0.5}>
+    <LiveBackground treatment="quiet" overlay={0.5}>
       <WebShell width="wide">
         <BroadcastHeader
           kicker={data.t("profile.kicker")}
@@ -304,20 +307,26 @@ function AndroidBetaBanner({ name, userId, email }: { name: string; userId?: str
 
 function ProfileNative() {
   const data = useProfileData();
+  const duo = useDuoLayout();
   if (data.loading || !data.player) return <ProfileLoading />;
 
   const { player, clubs } = data;
+  const avatarSize = duo.tableTop ? 52 : 92;
 
   return (
-    <LiveBackground overlay={0.52}>
+    <LiveBackground treatment="quiet" overlay={0.52}>
+      <TabScreenHeader title={data.t("tabs.myProfile")} />
       <ScreenShell onRefresh={data.refresh}>
+        <AdaptiveSplit
+          primary={(
+            <>
         {/* Identidad */}
         <Animated.View entering={FadeInUp.springify().damping(20)}>
-          <GlassPanel>
-            <View style={{ alignItems: "center", gap: spacing.sm }}>
-              <NeonAvatar name={player.name} photoURL={player.photoURL} size={92} />
+          <GlassPanel pad={duo.tableTop ? "md" : "lg"}>
+            <View style={{ alignItems: "center", gap: duo.tableTop ? spacing.xs : spacing.sm }}>
+              <NeonAvatar name={player.name} photoURL={player.photoURL} size={avatarSize} />
               <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
-                <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 24 }}>{player.name}</Text>
+                <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: duo.tableTop ? 22 : 24 }}>{player.name}</Text>
                 {player.verified ? <Icon name="check-badge" size={18} color={colors.hardCourt as string} /> : null}
               </View>
               {player.clubIds.length > 0 ? (
@@ -332,25 +341,31 @@ function ProfileNative() {
                 <Icon name="map-pin" size={12} color={colors.neon as string} />
                 <Text style={{ ...typography.caption, color: colors.neon, fontWeight: "700" }}>{formatLocation(player)}</Text>
               </View>
-              <BadgeRow badges={data.badges} />
+              {duo.tableTop ? null : <BadgeRow badges={data.badges} />}
             </View>
 
+            {duo.tableTop ? null : (
             <View style={{ flexDirection: "row", gap: spacing.sm, width: "100%" }}>
               <PrimaryButton
                 label={data.t("profile.edit")}
                 icon={<Icon name="pencil" size={16} color={colors.textOnBrand as string} />}
                 onPress={() => router.push("/onboarding")}
-                style={{ flex: 1 }}
+                fullWidth={false}
+                style={{ flex: 1, minWidth: 0 }}
               />
               <PrimaryButton
                 label={data.t("profile.inviteShort")}
                 variant="outline"
                 icon={<Icon name="send" size={16} color={colors.court as string} />}
                 onPress={() => router.push("/invite" as never)}
-                style={{ flex: 1 }}
+                fullWidth={false}
+                style={{ flex: 1, minWidth: 0 }}
               />
             </View>
+            )}
 
+            {duo.tableTop ? null : (
+            <>
             {/* Stats broadcast — salen de partidos validados, no del ranking
                 de muestra: para una cuenta real ese ranking no tiene fila. */}
             <View style={{ flexDirection: "row", gap: spacing.sm }}>
@@ -361,9 +376,13 @@ function ProfileNative() {
             </View>
 
             <FormStreakStrip form={data.form} />
+            </>
+            )}
           </GlassPanel>
         </Animated.View>
 
+        {duo.tableTop ? null : (
+        <>
         {/* Radar */}
         <Animated.View entering={FadeIn.delay(90).springify()}>
           <GlassPanel>
@@ -376,7 +395,11 @@ function ProfileNative() {
             <SkillRadar skills={data.skillSummary.skills} size={252} provisional={data.skillSummary.count === 0} />
           </GlassPanel>
         </Animated.View>
+        </>
+        )}
 
+        {duo.tableTop ? null : (
+        <>
         {/* Reputación */}
         <Animated.View entering={FadeIn.delay(140).springify()}>
           <GlassPanel>
@@ -390,7 +413,55 @@ function ProfileNative() {
         <Animated.View entering={FadeIn.delay(180).springify()}>
           <ProgressPanel progress={data.progress} t={data.t} />
         </Animated.View>
+        </>
+        )}
 
+            </>
+          )}
+          secondary={(
+            <>
+        {duo.tableTop ? (
+          <>
+            <View style={{ flexDirection: "row", gap: spacing.sm, width: "100%" }}>
+              <PrimaryButton
+                label={data.t("profile.edit")}
+                icon={<Icon name="pencil" size={16} color={colors.textOnBrand as string} />}
+                onPress={() => router.push("/onboarding")}
+                fullWidth={false}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+              <PrimaryButton
+                label={data.t("profile.inviteShort")}
+                variant="outline"
+                icon={<Icon name="send" size={16} color={colors.court as string} />}
+                onPress={() => router.push("/invite" as never)}
+                fullWidth={false}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+            </View>
+            <View style={{ flexDirection: "row", gap: spacing.sm }}>
+              <StatCell label={data.t("progress.level.short")} value={data.progress.level.level} />
+              <StatCell label={data.t("progress.level.points")} value={data.progress.level.xp} />
+              <StatCell label={data.t("profile.stats.wins")} value={data.winRate !== null ? `${data.winRate}%` : "—"} />
+              <StatCell label={data.t("ranking.table.streak")} value={`${data.progress.stats.currentWinStreak} 🔥`} />
+            </View>
+            <GlassPanel>
+              <PanelTitle
+                icon="zap"
+                title={data.t("profile.skills.title")}
+                hint={data.skillSummary.count > 0 ? data.t("profile.skills.hintReviews").replace("{count}", String(data.skillSummary.count)) : data.hasSelfSkills ? data.t("profile.skills.hintSelf") : data.t("profile.skills.hintRating")}
+              />
+              {data.skillSummary.count === 0 ? <RatingBasedSkillsNotice selfAssessed={data.hasSelfSkills} /> : null}
+              <SkillRadar skills={data.skillSummary.skills} size={112} provisional={data.skillSummary.count === 0} />
+            </GlassPanel>
+            <GlassPanel>
+              <PanelTitle icon="star" title={data.t("profile.reputation.title")} hint={data.t("profile.reputation.hint")} />
+              <ReputationSummary reviews={data.reviews} playedCount={data.playedCount} />
+              <MatchStarsRow rivals={data.matchStars} />
+            </GlassPanel>
+            <ProgressPanel progress={data.progress} t={data.t} />
+          </>
+        ) : null}
         <GroupedList title={data.t("profile.availability.title")}>
           {player.availability.length === 0 ? (
             <GroupedRow
@@ -487,6 +558,9 @@ function ProfileNative() {
           <BrandLockup size="sm" />
           <Text style={{ ...typography.footnote, color: colors.textTertiary }}>{`MP Tennis League App · v${APP_VERSION}`}</Text>
         </View>
+            </>
+          )}
+        />
       </ScreenShell>
     </LiveBackground>
   );

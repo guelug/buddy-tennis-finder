@@ -38,6 +38,7 @@
   "doubles.court": "Platz",
   "doubles.notePlaceholder": "Notiz zum Match hinzufügen (optional)",
   "doubles.save": "Match speichern",
+  "doubles.chooseHint": "Partner und Gegner wählen",
   "doubles.saving": "Wird gespeichert…",
   "doubles.saved.title": "Match gespeichert",
   "doubles.saved.body": "Sobald ihr das Ergebnis bestätigt, könnt ihr euch gegenseitig bewerten.",
@@ -233,7 +234,7 @@
   "ranking.tournament.format": "Geplantes Format · {round}",
   "ranking.tournament.capacity": "{division} · Geplante Kapazität: {capacity}",
   "ranking.hero.kicker": "{circuit} · BETA-RANGLISTE",
-  "ranking.hero.title": "Tabelle {division}",
+  "ranking.hero.title": "Tabelle Level {division}",
   "ranking.hero.body": "{motto}. {proof}. Vorläufige Reihenfolge basierend auf Bewertung und Reaktionsschnelligkeit; bestätigte Ergebnisse aktivieren die Wettkampfhistorie.",
   "ranking.web.subtitle": "{motto} · {proof}. Vorläufige Reihenfolge nach Bewertung und Reaktionsschnelligkeit.",
   "ranking.metric.position": "Deine Position",
@@ -1010,5 +1011,6 @@
   "progress.goals.hint.connect": "Neue Gegner und Bewertungen",
   "progress.goals.increase": "Ziel erhöhen",
   "progress.goals.decrease": "Ziel verringern",
-  "progress.goals.reset": "Auf empfohlene Werte zurücksetzen"
+  "progress.goals.reset": "Auf empfohlene Werte zurücksetzen",
+  "ranking.topLevel": "Top Level {division}"
 }

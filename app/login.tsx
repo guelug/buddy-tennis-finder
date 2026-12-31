@@ -23,7 +23,8 @@ import {
   signUpWithEmail,
   useAuth
 } from "@/lib/firebase-auth";
-import { broadcast, colors, radii, shadows, spacing, typography, useBreakpoint, useThemeMode } from "@/theme";
+import { broadcast, colors, radii, shadows, spacing, typography, useBreakpoint, useContentInsets, useThemeMode } from "@/theme";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { useI18n } from "@/lib/i18n";
 
 type EmailMode = "signin" | "signup";
@@ -37,8 +38,11 @@ export default function LoginScreen() {
   const rootNavigationState = useRootNavigationState();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const navReady = Boolean(rootNavigationState?.key);
-  const { height: viewportHeight } = useWindowDimensions();
+  const { height: viewportHeight, width: viewportWidth } = useWindowDimensions();
   const { isDesktop } = useBreakpoint();
+  const duo = useDuoLayout();
+  const contentInsets = useContentInsets();
+  const splitLogin = isDesktop || duo.twoColumn;
   const { isLight, toggleMode } = useThemeMode();
   const { t } = useI18n();
   const [busy, setBusy] = useState<"google" | "apple" | "email" | null>(null);
@@ -205,7 +209,7 @@ export default function LoginScreen() {
   const showApple = Platform.OS === "ios";
   const showGoogle = true;
   const pageBackground = isLight ? "#EEF5E9" : colors.background;
-  const cardBackground = isLight ? "rgba(255,255,255,0.92)" : "rgba(15,23,17,0.88)";
+  const cardBackground = isLight ? "#FFFFFF" : colors.surface;
   const cardBorder = isLight ? "rgba(77,143,25,0.20)" : `${colors.neon}28`;
   const textPrimary = isLight ? "#102016" : colors.textPrimary;
   const textSecondary = isLight ? "#53635A" : colors.textSecondary;
@@ -214,15 +218,15 @@ export default function LoginScreen() {
   const loginCard = (
     <Animated.View entering={FadeInUp.delay(120).duration(520)} style={{ width: "100%", maxWidth: 440 }}>
       <Card
-        variant="glass"
-        pad={isDesktop ? "xl" : "lg"}
+        variant="elevated"
+        pad={duo.tableTop ? "md" : isDesktop ? "xl" : "lg"}
         style={{
           backgroundColor: cardBackground,
           borderColor: cardBorder,
           boxShadow: shadows.floating
         }}
       >
-        <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.md, marginBottom: spacing.md }}>
+        <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.md, marginBottom: duo.tableTop ? spacing.sm : spacing.md }}>
           <View
             style={{
               alignItems: "center",
@@ -262,13 +266,15 @@ export default function LoginScreen() {
           </Pressable>
         </View>
 
-        <View style={{ gap: spacing.xs, marginBottom: spacing.lg }}>
-          <Text style={{ ...typography.title, color: textPrimary, fontSize: 26 }}>
+        <View style={{ gap: spacing.xs, marginBottom: duo.tableTop ? spacing.sm : spacing.lg }}>
+          <Text style={{ ...typography.title, color: textPrimary, fontSize: duo.tableTop ? 22 : 26 }}>
             {t("auth.title")}
           </Text>
+          {duo.tableTop ? null : (
           <Text style={{ ...typography.body, color: textSecondary }}>
             {t("auth.subtitle")}
           </Text>
+          )}
         </View>
 
         <View style={{ gap: spacing.sm }}>
@@ -312,7 +318,7 @@ export default function LoginScreen() {
                 boxShadow: isLight
                   ? "0 10px 26px -8px rgba(35,73,30,0.34)"
                   : "0 10px 30px -8px rgba(198,241,53,0.32)",
-                height: 58
+                height: duo.tableTop ? 48 : 58
               }}
               icon={<GoogleLogo size={21} />}
             />
@@ -461,7 +467,7 @@ export default function LoginScreen() {
               borderColor: `${colors.neon}36`,
               borderRadius: radii.pill,
               borderWidth: 1,
-              marginTop: spacing.lg,
+              marginTop: duo.tableTop ? spacing.sm : spacing.lg,
               paddingHorizontal: spacing.md,
               paddingVertical: spacing.sm
             })}
@@ -472,6 +478,7 @@ export default function LoginScreen() {
           </Pressable>
         ) : null}
 
+        {duo.tableTop ? null : (
         <Text
           style={{
             ...typography.footnote,
@@ -482,6 +489,7 @@ export default function LoginScreen() {
         >
           {t("auth.privacyConsent")}
         </Text>
+        )}
       </Card>
     </Animated.View>
   );
@@ -489,33 +497,60 @@ export default function LoginScreen() {
   // -------------------------------------------------------------------------
   // Desktop (≥1024): split-screen — panel de marca a la izquierda, login a la derecha.
   // -------------------------------------------------------------------------
-  if (isDesktop) {
+  if (splitLogin) {
+    const bookPane = duo.book && duo.fold ? Math.max(280, duo.fold.x - 8) : undefined;
+    const tableTopBrand = duo.tableTop && duo.fold ? Math.max(220, duo.fold.y - 48) : undefined;
+    // LiveBackground defaults to width/minWidth 100%. Keep every split pane on a
+    // pixel width: switching from "100%" to a number leaves the brand pane full
+    // bleed after table-top unfolds, and the sign-in column collapses.
+    const openSplit = duo.twoColumn && !duo.book && !duo.tableTop;
+    const openBrandWidth = openSplit ? Math.round(viewportWidth * 0.5) : undefined;
+    const brandWidth = duo.book && bookPane
+      ? bookPane
+      : duo.tableTop
+        ? viewportWidth
+        : (openBrandWidth ?? Math.round(viewportWidth * 0.5));
+    const formWidth = duo.book && duo.fold
+      ? Math.max(280, viewportWidth - (duo.fold.x + duo.fold.width))
+      : duo.tableTop
+        ? viewportWidth
+        : Math.max(0, viewportWidth - brandWidth);
+    const narrowOpenPane = openSplit && brandWidth < 420;
+    const formPadLeft = (duo.tableTop ? spacing.md : narrowOpenPane ? spacing.lg : spacing.xxl) + contentInsets.left;
+    const formPadRight = (duo.tableTop ? spacing.md : narrowOpenPane ? spacing.lg : spacing.xxl) + contentInsets.right;
+    const splitCardWidth = Math.min(440, Math.max(0, formWidth - formPadLeft - formPadRight));
+    const brandHeight = tableTopBrand ?? viewportHeight;
     return (
-      <View style={{ flex: 1, flexDirection: "row", backgroundColor: pageBackground, minHeight: viewportHeight, overflow: "hidden" }}>
+      <View style={{ flex: 1, flexDirection: duo.tableTop ? "column" : "row", gap: duo.book ? Math.max(duo.foldGap, 16) : duo.tableTop ? Math.max(duo.foldGap, 16) : 0, backgroundColor: pageBackground, minHeight: viewportHeight, overflow: "hidden" }}>
         <LiveBackground
           source={bgLoginLive}
           lightSource={bgLoginLiveLight}
           overlay={isLight ? 0.32 : 0.46}
           style={{
-            flex: 1.15,
+            flex: duo.tableTop || duo.book ? 0 : 1,
+            flexGrow: duo.tableTop || duo.book ? 0 : 1,
+            height: brandHeight,
+            maxHeight: brandHeight,
+            minHeight: brandHeight,
             minWidth: 0,
-            width: "auto",
+            width: brandWidth,
             justifyContent: "center",
             overflow: "hidden",
-            padding: spacing.xxxl
+            padding: duo.tableTop || duo.book || narrowOpenPane ? spacing.lg : spacing.xxxl,
+            paddingRight: (duo.tableTop || duo.book || narrowOpenPane ? spacing.lg : spacing.xxxl) + contentInsets.right
           }}
         >
-          <Animated.View entering={FadeIn.duration(600)} style={{ gap: spacing.xl, maxWidth: 720, alignSelf: "center", width: "100%" }}>
-            <BrandLockup size="lg" light={isLight} />
+          <Animated.View entering={FadeIn.duration(600)} style={{ gap: duo.tableTop ? spacing.md : spacing.xl, maxWidth: bookPane ? bookPane - 32 : 720, alignSelf: "center", width: "100%" }}>
+            <BrandLockup size={duo.tableTop ? "md" : "lg"} light={isLight} />
 
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xl, flexWrap: "wrap" }}>
-              <View style={{ flex: 1, gap: spacing.lg, minWidth: 280 }}>
+              <View style={{ flex: 1, gap: spacing.lg, minWidth: duo.book || narrowOpenPane ? 0 : 280 }}>
                 <Text
                   style={{
                     ...broadcast.hero,
                     color: isLight ? "#102016" : "#FFFFFF",
-                    fontSize: 50,
-                    lineHeight: 52,
+                    fontSize: duo.tableTop || duo.book || narrowOpenPane ? 34 : 50,
+                    lineHeight: duo.tableTop || duo.book || narrowOpenPane ? 38 : 52,
                     textShadowColor: isLight ? "rgba(255,255,255,0.6)" : "rgba(2,5,3,0.85)",
                     textShadowOffset: { width: 0, height: 2 },
                     textShadowRadius: 14
@@ -527,26 +562,31 @@ export default function LoginScreen() {
                   {t("auth.desktopBody")}
                 </Text>
               </View>
-              <LiveBallStage label="APP" size={120} />
+              {duo.tableTop || duo.book || narrowOpenPane ? null : <LiveBallStage label="APP" size={120} />}
             </View>
 
-            <LandingFeatureCards />
+            {duo.tableTop ? null : <LandingFeatureCards />}
           </Animated.View>
         </LiveBackground>
 
-        <View
+        <ScrollView
           style={{
-            flex: 0.85,
-            minWidth: 420,
+            flex: 1,
+            minWidth: 0,
+            width: formWidth
+          }}
+          contentContainerStyle={{
             alignItems: "center",
-            justifyContent: "center",
-            padding: spacing.xxl,
-            position: "relative",
-            zIndex: 2
+            flexGrow: 1,
+            justifyContent: duo.tableTop ? "flex-start" : "center",
+            padding: duo.tableTop ? spacing.md : narrowOpenPane ? spacing.lg : spacing.xxl,
+            paddingBottom: duo.tableTop ? spacing.xxl + 48 : undefined,
+            paddingLeft: formPadLeft,
+            paddingRight: formPadRight
           }}
         >
-          {loginCard}
-        </View>
+          <View style={{ width: splitCardWidth }}>{loginCard}</View>
+        </ScrollView>
       </View>
     );
   }
@@ -562,7 +602,7 @@ export default function LoginScreen() {
       overlay={isLight ? 0.5 : 0.55}
       style={{ flex: 1 }}
     >
-      <SafeAreaView style={{ flex: 1 }}>
+      <SafeAreaView edges={["top", "bottom", "left"]} style={{ flex: 1 }}>
         <ScrollView
           // Sin esto, en iOS el teclado tapaba los campos de correo y
           // contraseña al enfocarlos. Android ya lo cubre con adjustResize.
@@ -574,7 +614,8 @@ export default function LoginScreen() {
             flexGrow: 1,
             alignItems: "center",
             justifyContent: "space-between",
-            paddingHorizontal: spacing.base,
+            paddingLeft: spacing.base + contentInsets.left,
+            paddingRight: spacing.base + contentInsets.right,
             paddingVertical: spacing.lg
           }}
         >
@@ -614,7 +655,7 @@ export default function LoginScreen() {
           </Animated.View>
 
           {/* Card de login al centro/abajo (~55%) */}
-          <View style={{ width: "100%", maxWidth: 420 }}>{loginCard}</View>
+          <View style={{ width: Math.min(420, Math.max(0, viewportWidth - (spacing.base + contentInsets.left) - (spacing.base + contentInsets.right))) }}>{loginCard}</View>
 
           {/* Footer fino (~10%) */}
           <Pressable onPress={toggleMode} style={{ padding: spacing.sm }}>

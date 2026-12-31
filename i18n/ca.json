@@ -38,6 +38,7 @@
   "doubles.court": "Pista",
   "doubles.notePlaceholder": "Afegeix una nota del partit (opcional)",
   "doubles.save": "Desar partit",
+  "doubles.chooseHint": "Tria company i rivals",
   "doubles.saving": "Desant…",
   "doubles.saved.title": "Partit registrat",
   "doubles.saved.body": "Quan valideu el resultat us podreu puntuar entre tots.",
@@ -233,7 +234,7 @@
   "ranking.tournament.format": "Format previst · {round}",
   "ranking.tournament.capacity": "{division} · Capacitat prevista: {capacity}",
   "ranking.hero.kicker": "{circuit} · RÀNQUING BETA",
-  "ranking.hero.title": "Classificació de {division}",
+  "ranking.hero.title": "Classificació nivell {division}",
   "ranking.hero.body": "{motto}. {proof}. Ordre provisional basat en rànquing i resposta; els resultats validats activaran l'historial competitiu.",
   "ranking.web.subtitle": "{motto} · {proof}. Ordre provisional per rànquing i resposta.",
   "ranking.metric.position": "La teva posició",
@@ -1010,5 +1011,6 @@
   "progress.goals.hint.connect": "Rivals nous i ressenyes",
   "progress.goals.increase": "Apujar objectiu",
   "progress.goals.decrease": "Abaixar objectiu",
-  "progress.goals.reset": "Restablir els valors recomanats"
+  "progress.goals.reset": "Restablir els valors recomanats",
+  "ranking.topLevel": "Top nivell {division}"
 }

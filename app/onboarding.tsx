@@ -31,7 +31,9 @@ import { skillsFromRating } from "@/components/skill-radar";
 import { useAuth } from "@/lib/firebase-auth";
 import { getClubs, getPlayer, savePlayerProfile } from "@/lib/firestore";
 import { openInWaze } from "@/lib/waze";
-import { colors, contentWidth, spacing, statusBarTopInset, typography, radii, shadows, useThemeMode } from "@/theme";
+import { colors, contentWidth, spacing, statusBarTopInset, typography, radii, shadows, useContentInsets, useThemeMode } from "@/theme";
+import { useDuoLayout } from "@/lib/duo-layout-context";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { AccountRole, Club, Gender, MatchFormat, PlayerProfileInput, PlayerSkills, SkillLevel } from "@/types";
 import { CITIES_BY_COUNTRY, CITIES_BY_REGION, REGIONS_BY_COUNTRY, selectableCountries, Country } from "@/data/seed";
 import { SUPPORTED_LANGUAGES, useI18n } from "@/lib/i18n";
@@ -143,8 +145,10 @@ function onlyOption<T>(options: readonly T[]): T | null {
 
 export default function OnboardingScreen() {
   const { width } = useWindowDimensions();
-  const compact = width < 560;
+  const duo = useDuoLayout();
+  const compact = width < 560 && !duo.twoColumn;
   const insets = useSafeAreaInsets();
+  const contentInsets = useContentInsets();
   const { isLight } = useThemeMode();
   const { user } = useAuth();
   const { t } = useI18n();
@@ -395,25 +399,33 @@ export default function OnboardingScreen() {
       style={[{ flex: 1 }, Platform.OS === "web" ? ({ overscrollBehaviorY: "contain", touchAction: "pan-y" } as object) : null]}
       contentContainerStyle={{
         paddingTop: topPad,
-        paddingHorizontal: spacing.base,
+        paddingLeft: spacing.base + contentInsets.left,
+        paddingRight: spacing.base + contentInsets.right,
         paddingBottom: bottomPad + 96,
         alignItems: "center"
       }}
     >
-      <View style={{ width: "100%", maxWidth: contentWidth.narrow + 80, gap: spacing.lg }}>
+      <View style={{ width: "100%", maxWidth: duo.twoColumn ? contentWidth.wide : contentWidth.narrow + 80, gap: spacing.lg }}>
         <BrandBadge />
-        <StepProgress current={step} total={QUESTIONS.length} />
+        <View style={{ alignSelf: duo.book ? "flex-start" : "stretch", width: duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.base * 2) : "100%" }}>
+          <StepProgress current={step} total={QUESTIONS.length} />
+        </View>
 
+        <AdaptiveSplit
+          primary={(
         <Animated.View key={`header-${step}`} entering={FadeIn.duration(240)}>
           <View style={{ gap: spacing.sm, paddingHorizontal: spacing.base, marginTop: spacing.sm }}>
+            {isFirstProfile ? null : (
             <Text style={{ ...typography.caption, color: colors.court, textTransform: "uppercase", letterSpacing: 1.4, fontWeight: "800" }}>
-              {isFirstProfile ? t(question.eyebrowKey) : `${t("onboarding.editing")} · ${t(question.eyebrowKey)}`}
+              {t("onboarding.editing")}
             </Text>
+            )}
             <Text style={{ ...typography.largeTitle, color: colors.textPrimary, letterSpacing: -0.2 }}>{t(question.titleKey)}</Text>
             <Text style={{ ...typography.body, color: colors.textSecondary }}>{t(question.subtitleKey)}</Text>
           </View>
         </Animated.View>
-
+          )}
+          secondary={(
         <Animated.View key={`body-${step}`} entering={FadeInRight.springify().damping(22).stiffness(180)} exiting={FadeOutLeft.duration(150)}>
           <QuestionCard
             question={question.key}
@@ -456,6 +468,8 @@ export default function OnboardingScreen() {
             touched={touched}
           />
         </Animated.View>
+          )}
+        />
 
         {saveMessage ? (
           <Text style={{ ...typography.footnote, color: saving ? colors.court : colors.textSecondary, textAlign: "center" }}>
@@ -495,7 +509,8 @@ export default function OnboardingScreen() {
               borderTopColor: isLight ? "rgba(27,55,36,0.12)" : colors.borderStrong,
               borderTopWidth: 1,
               paddingBottom: Math.max(insets.bottom, spacing.md),
-              paddingHorizontal: spacing.base,
+              paddingLeft: spacing.base + contentInsets.left,
+              paddingRight: spacing.base + contentInsets.right,
               paddingTop: spacing.md,
               boxShadow: isLight ? "0 -10px 30px rgba(27,55,36,0.08)" : "0 -10px 32px rgba(0,0,0,0.45)"
             },
@@ -504,14 +519,15 @@ export default function OnboardingScreen() {
               : undefined
           ]}
         >
-          <View style={{ alignSelf: "center", gap: spacing.sm, maxWidth: contentWidth.narrow + 80, width: "100%" }}>
-            <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <View style={{ alignSelf: "center", gap: spacing.sm, maxWidth: duo.twoColumn ? contentWidth.wide : contentWidth.narrow + 80, width: "100%" }}>
+            <View style={{ flexDirection: "row", gap: duo.book ? Math.max(duo.foldGap, spacing.md) : spacing.sm }}>
+              {duo.book && step === 0 ? <View style={{ flex: 1 }} /> : null}
               {step > 0 ? (
                 <View style={{ flex: 1 }}>
                   <PrimaryButton label={t("onboarding.back")} variant="outline" onPress={goBack} disabled={saving} />
                 </View>
               ) : null}
-              <View style={{ flex: step > 0 ? 1.4 : 1 }}>
+              <View style={{ flex: duo.book ? 1 : step > 0 ? 1.4 : 1, marginLeft: duo.book ? 8 : 0 }}>
                 {/* El botón nunca se deshabilita por falta de respuesta: al
                     pulsarlo se marca la pregunta como tocada y aparece la pista
                     que explica qué falta. Deshabilitarlo dejaba al usuario
@@ -1115,8 +1131,9 @@ function SkillAxisInput({ label, value, onChange }: { label: string; value: numb
 
 function BrandBadge() {
   const { isLight } = useThemeMode();
+  const duo = useDuoLayout();
   return (
-    <View style={{ alignItems: "center", alignSelf: "center" }}>
+    <View style={{ alignItems: duo.book ? "flex-start" : "center", alignSelf: duo.book ? "flex-start" : "center" }}>
       <BrandLockup size="sm" light={isLight} />
     </View>
   );

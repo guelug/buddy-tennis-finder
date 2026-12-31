@@ -9,6 +9,7 @@ import { LoadingView } from "@/components/loading-view";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
 import { LiveBackground } from "@/components/live-visuals";
+import { AdaptiveGrid, AdaptiveSplit } from "@/components/adaptive-split";
 import { subscribeToActiveCoachAds } from "@/lib/community";
 import { PURCHASES_ENABLED } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
@@ -31,25 +32,30 @@ export default function CoachesScreen() {
 
   if (loading) return <LoadingView />;
   return (
-    <LiveBackground overlay={0.5}>
-      <ScreenShell width="wide">
-        <ConceptHero
-          kicker={t("coaches.kicker")}
-          title={t("coaches.title")}
-          body={t("coaches.body")}
-          centerLabel="PRO"
-          metrics={[
-            { label: t("coaches.protectedContact"), value: "100%", icon: "check-badge" },
-            { label: t("coaches.activeAds"), value: ads.length, icon: "users" }
-          ]}
-          chips={[{ label: t("coaches.plans"), value: t("coaches.daysRange"), icon: "calendar-clock" }]}
-        />
+    <LiveBackground treatment="quiet" overlay={0.5}>
+      <ScreenShell width="wide" bottomInset={48}>
+        <AdaptiveSplit
+          primary={(
+            <ConceptHero
+              kicker={t("coaches.kicker")}
+              title={t("coaches.title")}
+              body={t("coaches.body")}
+              centerLabel="PRO"
+              metrics={[
+                { label: t("coaches.protectedContact"), value: "100%", icon: "check-badge" },
+                { label: t("coaches.activeAds"), value: ads.length, icon: "users" }
+              ]}
+              chips={[{ label: t("coaches.plans"), value: t("coaches.daysRange"), icon: "calendar-clock" }]}
+            />
+          )}
+          secondary={(
+            <>
         {PURCHASES_ENABLED ? <PrimaryButton label={t("coaches.advertise")} fullWidth={false} onPress={() => router.push("/coach-ad" as never)} /> : null}
         {error ? <Text selectable style={{ ...typography.body, color: colors.danger }}>{error}</Text> : null}
         {ads.length ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.lg }}>
-            {ads.map((ad, index) => <Animated.View key={ad.id} entering={FadeInUp.delay(index * 55)} style={{ flexBasis: 320, flexGrow: 1 }}><CoachCard ad={ad} /></Animated.View>)}
-          </View>
+          <AdaptiveGrid>
+            {ads.map((ad, index) => <Animated.View key={ad.id} entering={FadeInUp.delay(index * 55)}><CoachCard ad={ad} /></Animated.View>)}
+          </AdaptiveGrid>
         ) : (
           <View style={{ alignItems: "center", backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.xl, borderWidth: 1, gap: spacing.md, padding: spacing.xxl }}>
             <Icon name="tennis" size={42} color={colors.neon as string} />
@@ -58,6 +64,9 @@ export default function CoachesScreen() {
             {PURCHASES_ENABLED ? <PrimaryButton label={t("coaches.empty.cta")} fullWidth={false} onPress={() => router.push("/coach-ad" as never)} /> : null}
           </View>
         )}
+            </>
+          )}
+        />
       </ScreenShell>
     </LiveBackground>
   );

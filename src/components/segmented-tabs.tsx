@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { colors, radii, spacing, typography } from "@/theme";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 
 type SegmentedTab<T extends string> = {
   id: T;
@@ -18,6 +19,7 @@ type SegmentedTabsProps<T extends string> = {
 
 /** Control segmentado estilo iOS para filtrar listas. */
 export function SegmentedTabs<T extends string>({ tabs, value, onChange }: SegmentedTabsProps<T>) {
+  const duo = useDuoLayout();
   return (
     <View
       style={{
@@ -27,6 +29,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
         borderRadius: radii.md,
         borderWidth: 1,
         flexDirection: "row",
+        flexWrap: duo.twoColumn ? "wrap" : "nowrap",
         padding: 3
       }}
     >
@@ -42,8 +45,10 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: Segme
             style={{
               alignItems: "center",
               borderRadius: radii.sm,
-              flex: 1,
+              flexGrow: 1,
+              flexBasis: duo.twoColumn ? 72 : 0,
               flexDirection: "row",
+              flexShrink: duo.twoColumn ? 0 : 1,
               gap: spacing.xs,
               justifyContent: "center",
               overflow: "hidden",

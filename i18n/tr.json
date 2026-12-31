@@ -38,6 +38,7 @@
   "doubles.court": "Kort",
   "doubles.notePlaceholder": "Maçla ilgili not ekle (isteğe bağlı)",
   "doubles.save": "Maçı kaydet",
+  "doubles.chooseHint": "Partnerini ve rakiplerini seç",
   "doubles.saving": "Kaydediliyor…",
   "doubles.saved.title": "Maç kaydedildi",
   "doubles.saved.body": "Sonucu onayladığınızda hepiniz birbirinizi puanlayabilirsiniz.",
@@ -233,7 +234,7 @@
   "ranking.tournament.format": "Planlanan format · {round}",
   "ranking.tournament.capacity": "{division} · Planlanan kapasite: {capacity}",
   "ranking.hero.kicker": "{circuit} · BETA SIRALAMA",
-  "ranking.hero.title": "{division} sıralaması",
+  "ranking.hero.title": "Seviye {division} sıralaması",
   "ranking.hero.body": "{motto}. {proof}. Puan ve yanıt hızına dayalı geçici sıralama; onaylanmış sonuçlar rekabetçi geçmişi etkinleştirecek.",
   "ranking.web.subtitle": "{motto} · {proof}. Puan ve yanıt hızına göre geçici sıralama.",
   "ranking.metric.position": "Konumun",
@@ -1010,5 +1011,6 @@
   "progress.goals.hint.connect": "Yeni rakipler ve değerlendirmeler",
   "progress.goals.increase": "Hedefi artır",
   "progress.goals.decrease": "Hedefi azalt",
-  "progress.goals.reset": "Önerilen değerlere dön"
+  "progress.goals.reset": "Önerilen değerlere dön",
+  "ranking.topLevel": "Seviye {division} ilkler"
 }

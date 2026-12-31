@@ -1,5 +1,8 @@
 import { Platform, StatusBar, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDuoLayout } from "@/lib/duo-layout-context";
+import { trailingStatusReserve } from "@/lib/duo-layout";
+import { spacing } from "@/theme/tokens";
 
 /**
  * Alto seguro superior con fallback Android: algunos OEM (EMUI/Huawei) reportan
@@ -76,9 +79,31 @@ export function useBreakpoint() {
 export function useTabBarScrollPadding(extra = 0) {
   const insets = useSafeAreaInsets();
   const { isWide } = useBreakpoint();
-  if (isWide) return Math.max(32, extra);
-  const bottomPad = Math.max(mobileTabBar.minBottomPad, insets.bottom);
-  return bottomPad + mobileTabBar.pillHeight + mobileTabBar.contentClearance + extra;
+  const duo = useDuoLayout();
+  if (isWide && !duo.twoColumn) return Math.max(32, extra);
+  // Bottom inset comes from the system safe area and the measured tab bar.
+  return Math.max(insets.bottom, duo.safeArea.bottom, 0) + spacing.base + extra;
+}
+
+/** Safe area plus the active camera/status reserved region, in every pose. */
+export function useContentInsets() {
+  const safe = useScreenSafePadding();
+  const duo = useDuoLayout();
+  const window = useWindowDimensions();
+  const nativeRight = duo.safeArea.right;
+  return {
+    top: Math.max(safe.top, duo.safeArea.top, duo.occlusionPadding.top),
+    right: Math.max(
+      safe.right,
+      nativeRight,
+      duo.occlusionPadding.right,
+      // Status column fallback only when the native tab bar and safe area
+      // have not reported a trailing reserve yet.
+      nativeRight >= 64 || duo.tabBar ? 0 : trailingStatusReserve(window.width, window.height, Math.max(safe.right, nativeRight), duo.hingeAvailable)
+    ),
+    bottom: Math.max(safe.bottom, duo.safeArea.bottom, duo.occlusionPadding.bottom),
+    left: Math.max(safe.left, duo.safeArea.left, duo.occlusionPadding.left)
+  };
 }
 
 /**

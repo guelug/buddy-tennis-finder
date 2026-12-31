@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Text, View, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
 import { Icon, type IconName } from "@/components/icon";
 import { GlassPanel, LiveBackground } from "@/components/live-visuals";
@@ -7,6 +7,8 @@ import { LevelProgress, StreakPill } from "@/components/level-progress";
 import { MedalGrid } from "@/components/medal-grid";
 import { ProgressRings, RingLegend } from "@/components/progress-rings";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { WeeklyGoalEditor } from "@/components/weekly-goal-editor";
 import { useAuth } from "@/lib/firebase-auth";
 import { summarizeProgress, nextMilestone } from "@/lib/gamification";
@@ -52,6 +54,10 @@ export default function ProgressScreen() {
   const refresh = async () => {
     await getMatchRooms(playerId, { fresh: true }).then(setRooms).catch(() => {});
   };
+  const duo = useDuoLayout();
+  const window = useWindowDimensions();
+  // Open portrait columns are too narrow for a 150 pt ring beside the legend.
+  const stackRings = duo.twoColumn && !duo.book && !duo.tableTop && window.width < 760;
 
   if (rooms === null) {
     return (
@@ -62,20 +68,31 @@ export default function ProgressScreen() {
   }
 
   const { stats, week, level, medals } = summary;
+  const goalsPanel = (
+        <Animated.View entering={FadeIn.delay(60).springify()}>
+          <GlassPanel>
+            <PanelTitle icon="sliders" title={t("progress.goals.title")} hint={t("progress.goals.hint")} />
+            <WeeklyGoalEditor goals={goals} onChange={setGoal} onReset={reset} />
+          </GlassPanel>
+        </Animated.View>
+  );
 
   return (
-    <LiveBackground overlay={0.52}>
+    <LiveBackground overlay={0.52} treatment="quiet">
       <ScreenShell keyboardAware={false} onRefresh={refresh}>
+        <AdaptiveSplit
+          primary={(
+            <>
         {/* Anillos de la semana */}
         <Animated.View entering={FadeInUp.springify().damping(20)}>
           <GlassPanel>
-            <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.lg }}>
+            <View style={{ alignItems: stackRings ? "flex-start" : "center", flexDirection: stackRings ? "column" : "row", gap: spacing.lg }}>
               <ProgressRings
                 rings={week.rings}
-                size={150}
+                size={stackRings ? 128 : 150}
                 center={
                   <View style={{ alignItems: "center" }}>
-                    <Text style={{ ...broadcast.stat, color: colors.textPrimary, fontSize: 26 }}>
+                    <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 26, lineHeight: 30 }}>
                       {week.rings.filter((ring) => ring.closed).length}/3
                     </Text>
                     <Text style={{ ...typography.footnote, color: colors.textTertiary, fontSize: 9 }}>
@@ -84,7 +101,7 @@ export default function ProgressScreen() {
                   </View>
                 }
               />
-              <View style={{ flex: 1, gap: spacing.sm }}>
+              <View style={{ flex: stackRings ? undefined : 1, gap: spacing.sm, width: stackRings ? "100%" : undefined }}>
                 <Text style={{ ...broadcast.jersey, color: colors.textSecondary, fontSize: 10, letterSpacing: 1.4 }}>
                   {t("progress.week.kicker")}
                 </Text>
@@ -118,14 +135,12 @@ export default function ProgressScreen() {
           </GlassPanel>
         </Animated.View>
 
-        {/* Tus objetivos */}
-        <Animated.View entering={FadeIn.delay(60).springify()}>
-          <GlassPanel>
-            <PanelTitle icon="sliders" title={t("progress.goals.title")} hint={t("progress.goals.hint")} />
-            <WeeklyGoalEditor goals={goals} onChange={setGoal} onReset={reset} />
-          </GlassPanel>
-        </Animated.View>
-
+        {duo.tableTop ? null : goalsPanel}
+            </>
+          )}
+          secondary={(
+            <>
+        {duo.tableTop ? goalsPanel : null}
         {/* Nivel */}
         <Animated.View entering={FadeIn.delay(90).springify()}>
           <GlassPanel>
@@ -188,6 +203,9 @@ export default function ProgressScreen() {
             <MedalGrid medals={medals} />
           </GlassPanel>
         </Animated.View>
+            </>
+          )}
+        />
       </ScreenShell>
     </LiveBackground>
   );

@@ -8,19 +8,21 @@ import { colors, radii, spacing, typography, shadows } from "@/theme";
 
 type PodiumProps = {
   entries: RankingEntry[];
+  /** Shorter cards so the full podium fits above the table-top fold. */
+  compact?: boolean;
 };
 
 /** Podio top 3 estilo Betguate — animado, con oro en el #1. */
-export function Podium({ entries }: PodiumProps) {
+export function Podium({ entries, compact = false }: PodiumProps) {
   const first = entries[0];
   const second = entries[1];
   const third = entries[2];
 
   return (
     <View style={{ alignItems: "flex-end", flexDirection: "row", gap: spacing.sm, justifyContent: "center" }}>
-      <PodiumCard entry={second} place={2} delay={120} />
-      <PodiumCard entry={first} place={1} delay={0} tall />
-      <PodiumCard entry={third} place={3} delay={200} />
+      <PodiumCard compact={compact} entry={second} place={2} delay={120} />
+      <PodiumCard compact={compact} entry={first} place={1} delay={0} tall />
+      <PodiumCard compact={compact} entry={third} place={3} delay={200} />
     </View>
   );
 }
@@ -29,15 +31,17 @@ function PodiumCard({
   entry,
   place,
   delay,
-  tall = false
+  tall = false,
+  compact = false
 }: {
   entry?: RankingEntry;
   place: 1 | 2 | 3;
   delay: number;
   tall?: boolean;
+  compact?: boolean;
 }) {
   const placeColor = place === 1 ? colors.gold : place === 2 ? "#8A9BA8" : "#B87333";
-  const height = tall ? 200 : place === 2 ? 160 : 140;
+  const height = compact ? (tall ? 148 : place === 2 ? 132 : 120) : tall ? 200 : place === 2 ? 160 : 140;
 
   if (!entry) {
     return (
@@ -51,7 +55,7 @@ function PodiumCard({
           flex: 1,
           height,
           justifyContent: "center",
-          maxWidth: 120,
+          maxWidth: compact ? undefined : 120,
           opacity: 0.5
         }}
       >
@@ -72,12 +76,12 @@ function PodiumCard({
         borderWidth: place === 1 ? 2 : 1,
         boxShadow: place === 1 ? shadows.floating : shadows.card,
         flex: 1,
-        gap: spacing.sm,
+        gap: compact ? spacing.xs : spacing.sm,
         height,
         justifyContent: "flex-end",
-        maxWidth: tall ? 140 : 120,
-        padding: spacing.md,
-        paddingBottom: spacing.base
+        maxWidth: compact ? undefined : tall ? 140 : 120,
+        padding: compact ? spacing.sm : spacing.md,
+        paddingBottom: compact ? spacing.sm : spacing.base
       }}
     >
       <Animated.View entering={ZoomIn.delay(delay + 80).springify()}>
@@ -97,9 +101,9 @@ function PodiumCard({
           </Text>
         </View>
       </Animated.View>
-      <Avatar name={entry.playerName} size={tall ? 52 : 44} />
+      <Avatar name={entry.playerName} size={compact ? (tall ? 40 : 34) : tall ? 52 : 44} />
       <Text
-        style={{ ...typography.caption, color: colors.textPrimary, fontSize: 12, fontWeight: "700", textAlign: "center" }}
+        style={{ ...typography.caption, color: colors.textPrimary, fontWeight: "700", textAlign: "center" }}
         numberOfLines={1}
       >
         {entry.playerName.split(" ")[0]}

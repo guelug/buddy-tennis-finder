@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { Avatar } from "@/components/avatar";
@@ -10,9 +10,13 @@ import { LiveBackground } from "@/components/live-visuals";
 import { LoadingView } from "@/components/loading-view";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { recordDoublesMatch } from "@/lib/app-api";
 import { getClubs, getPlayersForArea, getPlayer, getDoublesRankingResults } from "@/lib/firestore";
 import { suggestedPartnerId } from "@/data/rankings";
+import { currentPlayer, players as seedPlayers } from "@/data/seed";
+import { isFirebaseConfigured } from "@/../firebase.config";
 import { useAuth } from "@/lib/firebase-auth";
 import { useI18n } from "@/lib/i18n";
 import { colors, radii, spacing, typography } from "@/theme";
@@ -32,6 +36,7 @@ function toLocalDateInput(date: Date) {
  */
 export default function RecordDoublesScreen() {
   const { user } = useAuth();
+  const duo = useDuoLayout();
   const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -53,9 +58,22 @@ export default function RecordDoublesScreen() {
   useEffect(() => {
     let active = true;
     const uid = user?.uid;
-    if (!uid) return;
     (async () => {
       try {
+        // Demo mode has no signed-in uid. Load the local sample roster so the
+        // form can render instead of staying on the loading screen.
+        if (!uid) {
+          if (!isFirebaseConfigured) {
+            const clubList = await getClubs();
+            if (!active) return;
+            setMe(currentPlayer);
+            setClubs(clubList);
+            setPeople(seedPlayers.filter((item) => item.id !== currentPlayer.id));
+            setClubId(currentPlayer.clubIds[0] ?? clubList[0]?.id ?? "");
+            return;
+          }
+          throw new Error(t("doubles.error.noProfile"));
+        }
         const profile = await getPlayer(uid);
         if (!profile) throw new Error(t("doubles.error.noProfile"));
         const [clubList, directory, history] = await Promise.all([
@@ -105,6 +123,61 @@ export default function RecordDoublesScreen() {
   };
 
   const canSubmit = Boolean(clubId) && Boolean(partnerId) && rivalIds.length === 2 && !busy;
+  const saveBlock = (
+    <View style={{ gap: spacing.xs }}>
+      {!canSubmit && !busy ? (
+        <Text style={{ ...typography.footnote, color: colors.textSecondary, textAlign: "center" }}>
+          {t("doubles.chooseHint")}
+        </Text>
+      ) : null}
+      <PrimaryButton label={busy ? t("doubles.saving") : t("doubles.save")} disabled={!canSubmit} onPress={() => void submit()} />
+    </View>
+  );
+
+  const partnerName = people.find((item) => item.id === partnerId)?.name;
+  const rivalNames = rivalIds
+    .map((id) => people.find((item) => item.id === id)?.name)
+    .filter((name): name is string => Boolean(name));
+  const summaryCard = (
+    <Card style={{ gap: spacing.sm }}>
+      <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("doubles.title")}</Text>
+      <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.subtitle")}</Text>
+      <Text style={{ ...typography.body, color: colors.textPrimary }}>
+        {t("doubles.partner")}: {partnerName ?? "—"}
+      </Text>
+      <Text style={{ ...typography.body, color: colors.textPrimary }}>
+        {t("doubles.rivals")}: {rivalNames.length ? rivalNames.join(" · ") : "—"}
+      </Text>
+      <Text style={{ ...typography.footnote, color: colors.textSecondary }}>
+        {selectedClub?.name ?? "—"} · {date} · {startTime}-{endTime}
+      </Text>
+    </Card>
+  );
+
+  const partnerCard = (
+    <Card style={{ gap: spacing.sm }}>
+      <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.partner")}</Text>
+      {suggestedPartner && suggestedPartner === partnerId ? (
+        <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
+          <Icon name="star" size={13} color={colors.neon as string} />
+          <Text style={{ ...typography.footnote, color: colors.neon }}>{t("doubles.usualPartner")}</Text>
+        </View>
+      ) : null}
+      <PersonPicker people={people} selected={partnerId ? [partnerId] : []} onToggle={(id) => setPartnerId((current) => (current === id ? "" : id))} />
+    </Card>
+  );
+
+  const rivalsCard = (
+    <Card style={{ gap: spacing.sm }}>
+      <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.rivals")}</Text>
+      <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.rivalsHint")}</Text>
+      <PersonPicker
+        people={people.filter((item) => item.id !== partnerId)}
+        selected={rivalIds}
+        onToggle={toggleRival}
+      />
+    </Card>
+  );
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -133,7 +206,7 @@ export default function RecordDoublesScreen() {
 
   if (loadError) {
     return (
-      <LiveBackground overlay={0.58}>
+      <LiveBackground overlay={0.58} treatment="quiet">
         <View style={{ alignItems: "center", flex: 1, gap: spacing.md, justifyContent: "center", padding: spacing.xl }}>
           <Text style={{ ...typography.body, color: colors.textSecondary, textAlign: "center" }}>{loadError}</Text>
           <PrimaryButton label={t("common.retry")} variant="outline" fullWidth={false} onPress={() => router.back()} />
@@ -143,33 +216,17 @@ export default function RecordDoublesScreen() {
   }
 
   return (
-    <LiveBackground overlay={0.58}>
-      <ScreenShell>
+    <LiveBackground overlay={0.58} treatment="quiet">
+      <ScreenShell width={duo.twoColumn ? "wide" : "base"}>
         <Animated.View entering={FadeInUp} style={{ gap: spacing.md }}>
-          <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("doubles.title")}</Text>
-          <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.subtitle")}</Text>
+          <Text style={{ ...typography.footnote, color: colors.textSecondary, maxWidth: duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.xl - 8) : undefined }}>{t("doubles.subtitle")}</Text>
 
-          <Card style={{ gap: spacing.sm }}>
-            <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.partner")}</Text>
-            {suggestedPartner && suggestedPartner === partnerId ? (
-              <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
-                <Icon name="star" size={13} color={colors.neon as string} />
-                <Text style={{ ...typography.footnote, color: colors.neon }}>{t("doubles.usualPartner")}</Text>
-              </View>
-            ) : null}
-            <PersonPicker people={people} selected={partnerId ? [partnerId] : []} onToggle={(id) => setPartnerId((current) => (current === id ? "" : id))} />
-          </Card>
-
-          <Card style={{ gap: spacing.sm }}>
-            <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.rivals")}</Text>
-            <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.rivalsHint")}</Text>
-            <PersonPicker
-              people={people.filter((item) => item.id !== partnerId)}
-              selected={rivalIds}
-              onToggle={toggleRival}
-            />
-          </Card>
-
+        <AdaptiveSplit
+          primary={duo.tableTop ? summaryCard : <>{partnerCard}{rivalsCard}</>}
+          secondary={(
+            <>
+          {duo.tableTop ? partnerCard : null}
+          {duo.tableTop ? rivalsCard : null}
           <Card style={{ gap: spacing.sm }}>
             <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.when")}</Text>
             <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.date")}</Text>
@@ -243,10 +300,13 @@ export default function RecordDoublesScreen() {
             }}
           />
 
-          <PrimaryButton label={busy ? t("doubles.saving") : t("doubles.save")} disabled={!canSubmit} onPress={() => void submit()} />
+          {saveBlock}
           <Text style={{ ...typography.footnote, color: colors.textTertiary, textAlign: "center" }}>
             {t("doubles.disclaimer")}
           </Text>
+            </>
+          )}
+        />
         </Animated.View>
       </ScreenShell>
     </LiveBackground>
@@ -266,37 +326,36 @@ function PersonPicker({
   if (people.length === 0) {
     return <Text style={{ ...typography.footnote, color: colors.textTertiary }}>{t("doubles.noPeople")}</Text>;
   }
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs, paddingVertical: 2 }}>
-      {people.map((person) => {
-        const isSelected = selected.includes(person.id);
-        return (
-          <Pressable
-            key={person.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isSelected }}
-            onPress={() => onToggle(person.id)}
-            style={{
-              alignItems: "center",
-              backgroundColor: isSelected ? colors.courtLight : colors.surface,
-              borderColor: isSelected ? colors.neon : colors.border,
-              borderRadius: radii.md,
-              borderWidth: 1,
-              gap: 4,
-              minWidth: 84,
-              paddingHorizontal: spacing.sm,
-              paddingVertical: spacing.sm
-            }}
-          >
-            <Avatar name={person.name} size={34} />
-            <Text numberOfLines={1} style={{ ...typography.footnote, color: isSelected ? colors.neon : colors.textPrimary, fontWeight: "700", maxWidth: 78 }}>
-              {person.name}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
-  );
+  const chips = people.map((person) => {
+    const isSelected = selected.includes(person.id);
+    return (
+      <Pressable
+        key={person.id}
+        accessibilityRole="button"
+        accessibilityState={{ selected: isSelected }}
+        onPress={() => onToggle(person.id)}
+        style={{
+          alignItems: "center",
+          backgroundColor: isSelected ? colors.courtLight : colors.surface,
+          borderColor: isSelected ? colors.neon : colors.border,
+          borderRadius: radii.md,
+          borderWidth: 1,
+          gap: 4,
+          minWidth: 84,
+          paddingHorizontal: spacing.sm,
+          paddingVertical: spacing.sm
+        }}
+      >
+        <Avatar name={person.name} size={34} />
+        <Text numberOfLines={1} style={{ ...typography.footnote, color: isSelected ? colors.neon : colors.textPrimary, fontWeight: "700", maxWidth: 78 }}>
+          {person.name}
+        </Text>
+      </Pressable>
+    );
+  });
+  // Wrap every partner chip so a name is never clipped by the card edge
+  // or slid under the Duo status column.
+  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, paddingVertical: 2 }}>{chips}</View>;
 }
 
 function TimeBox({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {

@@ -38,6 +38,7 @@
   "doubles.court": "코트",
   "doubles.notePlaceholder": "경기 메모 추가 (선택)",
   "doubles.save": "경기 저장",
+  "doubles.chooseHint": "파트너와 상대를 선택하세요",
   "doubles.saving": "저장 중…",
   "doubles.saved.title": "경기가 기록되었습니다",
   "doubles.saved.body": "결과를 확정하면 모두 서로를 평가할 수 있습니다.",
@@ -233,7 +234,7 @@
   "ranking.tournament.format": "예정된 방식 · {round}",
   "ranking.tournament.capacity": "{division} · 예정 정원: {capacity}",
   "ranking.hero.kicker": "{circuit} · 베타 랭킹",
-  "ranking.hero.title": "{division} 순위",
+  "ranking.hero.title": "레벨 {division} 순위",
   "ranking.hero.body": "{motto} · {proof} 레이팅과 응답률을 바탕으로 산정한 잠정 순위입니다. 검증된 결과가 반영되면 경쟁 기록이 활성화됩니다.",
   "ranking.web.subtitle": "{motto} · {proof} 레이팅과 응답률을 바탕으로 산정한 잠정 순위입니다.",
   "ranking.metric.position": "내 순위",
@@ -1010,5 +1011,6 @@
   "progress.goals.hint.connect": "새로운 상대와 후기",
   "progress.goals.increase": "목표 올리기",
   "progress.goals.decrease": "목표 내리기",
-  "progress.goals.reset": "권장값으로 되돌리기"
+  "progress.goals.reset": "권장값으로 되돌리기",
+  "ranking.topLevel": "레벨 {division} 상위"
 }

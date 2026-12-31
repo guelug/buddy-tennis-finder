@@ -1,6 +1,7 @@
 import { PropsWithChildren, useCallback, useState } from "react";
-import { Platform, RefreshControl, ScrollView, View } from "react-native";
-import { colors, contentWidth, spacing, useBreakpoint, useScreenSafePadding, useTabBarScrollPadding } from "@/theme";
+import { Platform, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
+import { colors, contentWidth, spacing, useBreakpoint, useContentInsets, useTabBarScrollPadding } from "@/theme";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 
 type ShellWidth = keyof typeof contentWidth;
 
@@ -48,9 +49,24 @@ export function ScreenShell({
   keyboardAware = true
 }: ScreenShellProps) {
   const { isWide } = useBreakpoint();
+  const duo = useDuoLayout();
+  const { width: windowWidth } = useWindowDimensions();
   const tabPadding = useTabBarScrollPadding(bottomInset);
-  const safe = useScreenSafePadding();
-  const safeBottom = isWide ? Math.max(40, bottomInset || 32) : tabPadding;
+  const insets = useContentInsets();
+  const canvasWide = isWide || duo.twoColumn;
+  const safeBottom = canvasWide && !duo.twoColumn ? Math.max(40, bottomInset || 32) : tabPadding;
+  const horizontalPad = canvasWide ? spacing.lg : spacing.base;
+  // Status, camera, and the Duo vertical bar reserve the trailing edge in every
+  // pose, including the closed outer display. Book columns still measure the
+  // hinge from the window, so this inset does not pull them across the fold.
+  const padLeft = horizontalPad + insets.left;
+  const padRight = horizontalPad + insets.right;
+  const maxWidth = duo.twoColumn ? contentWidth.wide : contentWidth[width];
+  // A definite width stops percentage-sized children from stretching the scroll canvas.
+  const contentPx = Math.max(
+    0,
+    Math.min(maxWidth, windowWidth - padLeft - padRight)
+  );
   const [refreshing, setRefreshing] = useState(false);
 
   const handleRefresh = useCallback(async () => {
@@ -93,16 +109,17 @@ export function ScreenShell({
         Platform.OS === "web" ? ({ overscrollBehaviorY: "contain", touchAction: "pan-y" } as object) : null
       ]}
       contentContainerStyle={{
-        paddingHorizontal: isWide ? spacing.xl : spacing.base,
-        paddingTop: topSafe ? Math.max(safe.top, spacing.sm) + spacing.sm : 0,
-        paddingBottom: safeBottom,
+        paddingLeft: padLeft,
+        paddingRight: padRight,
+        paddingTop: topSafe ? Math.max(insets.top, spacing.sm) + spacing.sm : duo.occlusionPadding.top,
+        paddingBottom: safeBottom + duo.occlusionPadding.bottom,
         alignItems: "center"
       }}
     >
       <View
         style={{
-          width: "100%",
-          maxWidth: contentWidth[width],
+          width: windowWidth > 0 ? contentPx : "100%",
+          maxWidth: "100%",
           gap: spacing.lg
         }}
       >

@@ -12,6 +12,7 @@ import Animated, {
   withTiming
 } from "react-native-reanimated";
 import { colors, mobileTabBar, motion, radii, shadows, spacing, useBreakpoint } from "@/theme";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { useI18n } from "@/lib/i18n";
 
 type ModalSheetProps = {
@@ -48,6 +49,8 @@ const ENTER_DURATION_REDUCED = 140;
  */
 export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: ModalSheetProps) {
   const { isWide } = useBreakpoint();
+  const duo = useDuoLayout();
+  const wideSheet = isWide || duo.twoColumn;
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -92,7 +95,7 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
 
   const sheetStyle = useAnimatedStyle(() => {
     const p = progress.value;
-    if (isWide) {
+    if (wideSheet) {
       // Diálogo centrado: fundido + escala, como un UIAlertController grande.
       return {
         opacity: p,
@@ -109,7 +112,7 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
       opacity: reduceMotion ? p : interpolate(p, [0, 0.4, 1], [0, 1, 1]),
       transform: [{ translateY: reduceMotion ? 0 : interpolate(p, [0, 1], [120, 0]) }]
     };
-  }, [isWide, reduceMotion]);
+  }, [wideSheet, reduceMotion]);
 
   if (!mounted) return null;
 
@@ -120,12 +123,14 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       style={{
-        alignItems: isWide ? "center" : "stretch",
+        alignItems: wideSheet ? "center" : "stretch",
         bottom: 0,
         elevation: 100,
-        justifyContent: isWide ? "center" : "flex-end",
+        justifyContent: wideSheet ? "center" : "flex-end",
         left: 0,
-        padding: isWide ? spacing.xl : 0,
+        padding: wideSheet ? spacing.xl : 0,
+        paddingLeft: duo.book ? "50%" : wideSheet ? spacing.xl : 0,
+        paddingTop: duo.tableTop ? "46%" : 0,
         position: "absolute",
         right: 0,
         top: 0,
@@ -149,20 +154,20 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
             borderCurve: "continuous",
             borderTopLeftRadius: radii.xl,
             borderTopRightRadius: radii.xl,
-            borderBottomLeftRadius: isWide ? radii.xl : 0,
-            borderBottomRightRadius: isWide ? radii.xl : 0,
-            borderWidth: isWide ? 1 : 0,
+            borderBottomLeftRadius: wideSheet ? radii.xl : 0,
+            borderBottomRightRadius: wideSheet ? radii.xl : 0,
+            borderWidth: wideSheet ? 1 : 0,
             borderTopWidth: 1,
             boxShadow: shadows.floating,
-            maxHeight: isWide ? "88%" : "92%",
-            maxWidth: isWide ? maxWidth : undefined,
+            maxHeight: wideSheet ? "88%" : "92%",
+            maxWidth: wideSheet ? maxWidth : undefined,
             overflow: "hidden",
-            width: isWide ? "100%" : undefined
+            width: wideSheet ? "100%" : undefined
           },
           sheetStyle
         ]}
       >
-        {!isWide ? (
+        {!wideSheet ? (
           <View
             style={{
               alignSelf: "center",
@@ -178,7 +183,7 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
         <ScrollView
           contentContainerStyle={{
             padding: spacing.lg,
-            paddingBottom: isWide
+            paddingBottom: wideSheet
               ? spacing.lg
               : Math.max(spacing.xxl, insets.bottom + mobileTabBar.contentClearance * 2 + spacing.lg)
           }}
