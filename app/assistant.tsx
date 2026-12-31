@@ -42,7 +42,28 @@ export default function AssistantScreen() {
     ? Math.max(180, (duo.fold?.y ?? windowHeight / 2) - (insets.top + 52) - 8)
     : undefined;
   const scrollRef = useRef<ScrollView>(null);
+  const conversationHost = useRef<View>(null);
+  const [tableTopLead, setTableTopLead] = useState(0);
   const [context, setContext] = useState<AssistantContext | null>(null);
+
+  const clearConversationFold = () => {
+    if (!duo.tableTop || !duo.fold) {
+      setTableTopLead(0);
+      return;
+    }
+    const fold = duo.fold;
+    conversationHost.current?.measureInWindow((_x, y) => {
+      const clearBelow = fold.y + fold.height + 12;
+      setTableTopLead((current) => {
+        const next = Math.max(0, clearBelow - y);
+        return Math.abs(current - next) < 1 ? current : next;
+      });
+    });
+  };
+
+  useEffect(() => {
+    clearConversationFold();
+  }, [duo.tableTop, duo.fold, windowHeight]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
   const [provider, setProvider] = useState(() => t("assistant.provider.basic"));
@@ -146,7 +167,7 @@ export default function AssistantScreen() {
       >
         <View style={{ flex: 1, flexDirection: duo.twoColumn && !duo.tableTop ? "row" : "column" }}>
         {duo.twoColumn ? (
-          <View style={{ gap: spacing.md, height: tableTopPane, overflow: "hidden", padding: spacing.base, paddingBottom: duo.tableTop ? Math.max(duo.foldGap, spacing.md) : spacing.base, width: duo.tableTop ? "100%" : duo.book && duo.fold ? duo.fold.x : "38%" }}>
+          <View style={{ gap: spacing.md, height: tableTopPane, overflow: "hidden", padding: spacing.base, paddingBottom: duo.tableTop ? Math.max(duo.foldGap, spacing.md) : spacing.base, width: duo.tableTop ? "100%" : duo.book && duo.fold ? Math.max(240, duo.fold.x - 8) : "38%" }}>
             <Animated.View entering={FadeInUp} style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.xl, borderWidth: 1, gap: spacing.sm, padding: spacing.lg }}>
               <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
                 <MatchBuddyAvatar size={48} />
@@ -174,7 +195,8 @@ export default function AssistantScreen() {
           </View>
         ) : null}
         {duo.book ? <View style={{ width: Math.max(duo.foldGap, spacing.md) }} /> : null}
-        {duo.tableTop ? <View style={{ height: Math.max(duo.foldGap, spacing.md) + 36 }} /> : null}
+        {duo.tableTop ? <View style={{ height: Math.max(duo.foldGap, spacing.md) }} /> : null}
+        <View ref={conversationHost} onLayout={clearConversationFold} style={{ flex: 1, minWidth: 0, paddingTop: duo.tableTop ? tableTopLead : 0 }}>
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
@@ -238,12 +260,11 @@ export default function AssistantScreen() {
           ))}
           {sending ? <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("assistant.thinking")}</Text> : null}
         </ScrollView>
-        </View>
 
         {/*
           Antes iba en position:absolute, fuera del flujo: el teclado la tapaba
-          y no se veía lo que se escribía. Como hermana en la columna, sube con
-          el resto del contenido en ambas plataformas.
+          y no se veía lo que se escribía. Dentro de la columna de conversación
+          queda en el panel derecho en libro y bajo el pliegue en table-top.
         */}
         <View style={{
           alignItems: "center",
@@ -253,7 +274,6 @@ export default function AssistantScreen() {
           flexDirection: "row",
           gap: spacing.sm,
           paddingHorizontal: spacing.md,
-          paddingLeft: duo.book && duo.fold ? duo.fold.x + duo.fold.width : spacing.md,
           paddingTop: spacing.md,
           paddingBottom: spacing.md + insets.bottom
         }}>
@@ -276,6 +296,8 @@ export default function AssistantScreen() {
           >
             <Icon name="send" size={20} color={input.trim() ? (colors.onAccentFill as string) : (colors.textTertiary as string)} />
           </Pressable>
+        </View>
+        </View>
         </View>
       </KeyboardAvoidingView>
     </LiveBackground>
