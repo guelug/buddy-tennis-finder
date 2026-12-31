@@ -38,6 +38,7 @@
   "doubles.court": "Cancha",
   "doubles.notePlaceholder": "Agrega una nota del partido (opcional)",
   "doubles.save": "Guardar partido",
+  "doubles.chooseHint": "Elegí compañero y rivales",
   "doubles.saving": "Guardando…",
   "doubles.saved.title": "Partido registrado",
   "doubles.saved.body": "Cuando validen el resultado podrán puntuarse entre todos.",

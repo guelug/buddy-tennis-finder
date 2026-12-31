@@ -16,7 +16,8 @@ const EMPTY_SNAPSHOT: DuoNativeSnapshot = {
   hingeStatus: "unavailable",
   divisions: [],
   occlusions: [],
-  safeArea: { top: 0, left: 0, bottom: 0, right: 0 }
+  safeArea: { top: 0, left: 0, bottom: 0, right: 0 },
+  tabBar: { x: 0, y: 0, width: 0, height: 0 }
 };
 
 export function DuoLayoutProvider({ children }: { children: ReactNode }) {
@@ -49,6 +50,7 @@ export function DuoLayoutProvider({ children }: { children: ReactNode }) {
       divisions: scaleRegions(native.divisions, native.width, native.height, window.width, window.height),
       occlusions: scaleRegions(native.occlusions, native.width, native.height, window.width, window.height),
       safeArea: native.safeArea,
+      tabBar: scaleTabBar(native.tabBar, native.width, native.height, window.width, window.height),
       isPad: Platform.OS === "ios" && Platform.isPad
     });
     return next;
@@ -59,6 +61,25 @@ export function DuoLayoutProvider({ children }: { children: ReactNode }) {
 
 export function useDuoLayout() {
   return useContext(DuoLayoutContext);
+}
+
+function scaleTabBar(
+  tabBar: DuoNativeSnapshot["tabBar"],
+  nativeWidth: number,
+  nativeHeight: number,
+  width: number,
+  height: number
+) {
+  if (!tabBar || nativeWidth <= 0 || nativeHeight <= 0 || width <= 0 || height <= 0) return tabBar;
+  const scaleX = width / nativeWidth;
+  const scaleY = height / nativeHeight;
+  if (Math.abs(scaleX - 1) < 0.01 && Math.abs(scaleY - 1) < 0.01) return tabBar;
+  return {
+    x: tabBar.x * scaleX,
+    y: tabBar.y * scaleY,
+    width: tabBar.width * scaleX,
+    height: tabBar.height * scaleY
+  };
 }
 
 function scaleRegions(

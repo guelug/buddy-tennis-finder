@@ -18,6 +18,7 @@ export type DuoNativeSnapshot = {
   divisions: ReservedRegion[];
   occlusions: ReservedRegion[];
   safeArea?: { top: number; left: number; bottom: number; right: number };
+  tabBar?: { x: number; y: number; width: number; height: number };
 };
 
 export type DuoPose = "compact" | "open" | "book" | "tabletop";
@@ -32,6 +33,7 @@ export type DuoLayout = {
   fold: ReservedRegion | null;
   occlusionPadding: { top: number; right: number; bottom: number; left: number };
   safeArea: { top: number; right: number; bottom: number; left: number };
+  tabBar: { x: number; y: number; width: number; height: number } | null;
   contentMaxWidth: number | undefined;
   hingeAvailable: boolean;
 };
@@ -71,7 +73,22 @@ export function sameDuoSnapshot(left: DuoNativeSnapshot, right: DuoNativeSnapsho
   return (
     left.divisions.every((region, index) => sameRegion(region, right.divisions[index])) &&
     left.occlusions.every((region, index) => sameRegion(region, right.occlusions[index])) &&
-    sameSafeArea(left.safeArea, right.safeArea)
+    sameSafeArea(left.safeArea, right.safeArea) &&
+    sameTabBar(left.tabBar, right.tabBar)
+  );
+}
+
+function sameTabBar(
+  left: DuoNativeSnapshot["tabBar"],
+  right: DuoNativeSnapshot["tabBar"]
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return (
+    Math.abs(left.x - right.x) < 0.5 &&
+    Math.abs(left.y - right.y) < 0.5 &&
+    Math.abs(left.width - right.width) < 0.5 &&
+    Math.abs(left.height - right.height) < 0.5
   );
 }
 
@@ -107,6 +124,7 @@ export function resolveDuoLayout(input: {
   divisions?: ReservedRegion[];
   occlusions?: ReservedRegion[];
   safeArea?: { top: number; left: number; bottom: number; right: number };
+  tabBar?: { x: number; y: number; width: number; height: number };
   isPad?: boolean;
 }): DuoLayout {
   const fold = activeDivision(input.divisions ?? []);
@@ -131,9 +149,43 @@ export function resolveDuoLayout(input: {
     foldAxis: twoColumn ? axis : null,
     fold: twoColumn ? fold : null,
     occlusionPadding: occlusionPaddingFor(occlusion, input.width, input.height),
-    safeArea: input.safeArea ?? { top: 0, left: 0, bottom: 0, right: 0 },
+    safeArea: safeAreaIncludingTabBar(
+      input.safeArea ?? { top: 0, left: 0, bottom: 0, right: 0 },
+      input.tabBar,
+      input.width,
+      input.height
+    ),
+    tabBar: usableTabBar(input.tabBar),
     contentMaxWidth: twoColumn ? undefined : 640,
     hingeAvailable: Boolean(input.hingeAvailable)
+  };
+}
+
+function usableTabBar(
+  tabBar: DuoNativeSnapshot["tabBar"]
+): DuoLayout["tabBar"] {
+  if (!tabBar || tabBar.width < 24 || tabBar.height < 24) return null;
+  return tabBar;
+}
+
+/** Fold the measured tab bar into the safe area. No fixed bar widths. */
+export function safeAreaIncludingTabBar(
+  safeArea: { top: number; left: number; bottom: number; right: number },
+  tabBar: DuoNativeSnapshot["tabBar"],
+  width: number,
+  height: number
+): { top: number; left: number; bottom: number; right: number } {
+  const bar = usableTabBar(tabBar);
+  if (!bar || width <= 0 || height <= 0) return safeArea;
+  const vertical = bar.height > bar.width;
+  const trailing = vertical && bar.x + bar.width > width * 0.7;
+  const leading = vertical && bar.x < width * 0.3;
+  const bottomBar = !vertical && bar.y + bar.height > height * 0.7;
+  return {
+    top: safeArea.top,
+    left: leading ? Math.max(safeArea.left, bar.x + bar.width) : safeArea.left,
+    bottom: bottomBar ? Math.max(safeArea.bottom, height - bar.y) : safeArea.bottom,
+    right: trailing ? Math.max(safeArea.right, width - bar.x) : safeArea.right
   };
 }
 

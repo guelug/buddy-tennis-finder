@@ -123,6 +123,16 @@ export default function RecordDoublesScreen() {
   };
 
   const canSubmit = Boolean(clubId) && Boolean(partnerId) && rivalIds.length === 2 && !busy;
+  const saveBlock = (
+    <View style={{ gap: spacing.xs }}>
+      {!canSubmit && !busy ? (
+        <Text style={{ ...typography.footnote, color: colors.textSecondary, textAlign: "center" }}>
+          {t("doubles.chooseHint")}
+        </Text>
+      ) : null}
+      <PrimaryButton label={busy ? t("doubles.saving") : t("doubles.save")} disabled={!canSubmit} onPress={() => void submit()} />
+    </View>
+  );
 
   const partnerName = people.find((item) => item.id === partnerId)?.name;
   const rivalNames = rivalIds
@@ -215,9 +225,6 @@ export default function RecordDoublesScreen() {
           primary={duo.tableTop ? summaryCard : <>{partnerCard}{rivalsCard}</>}
           secondary={(
             <>
-          {duo.tableTop ? (
-            <PrimaryButton label={busy ? t("doubles.saving") : t("doubles.save")} disabled={!canSubmit} onPress={() => void submit()} />
-          ) : null}
           {duo.tableTop ? partnerCard : null}
           {duo.tableTop ? rivalsCard : null}
           <Card style={{ gap: spacing.sm }}>
@@ -293,9 +300,7 @@ export default function RecordDoublesScreen() {
             }}
           />
 
-          {duo.tableTop ? null : (
-            <PrimaryButton label={busy ? t("doubles.saving") : t("doubles.save")} disabled={!canSubmit} onPress={() => void submit()} />
-          )}
+          {saveBlock}
           <Text style={{ ...typography.footnote, color: colors.textTertiary, textAlign: "center" }}>
             {t("doubles.disclaimer")}
           </Text>

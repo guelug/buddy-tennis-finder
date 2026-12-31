@@ -153,13 +153,75 @@ final class DuoLayoutProbeView: UIView {
       "hingeStatus": hingeStatus,
       "divisions": reservedRegionPayload(kind: divisionKind()),
       "occlusions": reservedRegionPayload(kind: occlusionKind()),
-      "safeArea": [
-        "top": safeAreaInsets.top,
-        "left": safeAreaInsets.left,
-        "bottom": safeAreaInsets.bottom,
-        "right": safeAreaInsets.right
-      ]
+      "safeArea": safeAreaPayload(),
+      "tabBar": tabBarPayload()
     ]
+  }
+
+  /// Window safe area plus the live tab bar frame. The Duo vertical bar and
+  /// the table-top bottom bar overlay content; they are not always in the
+  /// probe view's own safeAreaInsets.
+  private func safeAreaPayload() -> [String: CGFloat] {
+    var top = safeAreaInsets.top
+    var left = safeAreaInsets.left
+    var bottom = safeAreaInsets.bottom
+    var right = safeAreaInsets.right
+    if let tabBar = tabBarFrame() {
+      let trailing = tabBar.height > tabBar.width && tabBar.maxX > bounds.width * 0.7
+      let bottomBar = tabBar.width >= tabBar.height && tabBar.maxY > bounds.height * 0.7
+      if trailing {
+        right = max(right, bounds.width - tabBar.minX)
+      }
+      if bottomBar {
+        bottom = max(bottom, bounds.height - tabBar.minY)
+      }
+      if tabBar.minX < bounds.width * 0.3 && tabBar.height > tabBar.width {
+        left = max(left, tabBar.maxX)
+      }
+    }
+    return [
+      "top": top,
+      "left": left,
+      "bottom": bottom,
+      "right": right
+    ]
+  }
+
+  private func tabBarPayload() -> [String: CGFloat] {
+    guard let tabBar = tabBarFrame() else {
+      return ["x": 0, "y": 0, "width": 0, "height": 0]
+    }
+    return [
+      "x": tabBar.minX,
+      "y": tabBar.minY,
+      "width": tabBar.width,
+      "height": tabBar.height
+    ]
+  }
+
+  private func tabBarFrame() -> CGRect? {
+    guard let window else { return nil }
+    guard let tabBar = Self.findTabBar(in: window) else { return nil }
+    return tabBar.convert(tabBar.bounds, to: window)
+  }
+
+  private static func findTabBar(in view: UIView) -> UIView? {
+    if view is UITabBar, !view.isHidden, view.alpha > 0.01, view.bounds.width > 24, view.bounds.height > 24 {
+      return view
+    }
+    let name = String(describing: type(of: view))
+    let windowBounds = view.window?.bounds ?? view.bounds
+    let compactBar = view.bounds.width < windowBounds.width * 0.72 || view.bounds.height < windowBounds.height * 0.42
+    if name.contains("TabBar"), !name.contains("Button"), !name.contains("Item"), !name.contains("Controller"),
+       !view.isHidden, view.alpha > 0.01, view.bounds.width > 40, view.bounds.height > 40, compactBar {
+      return view
+    }
+    for subview in view.subviews {
+      if let found = findTabBar(in: subview) {
+        return found
+      }
+    }
+    return nil
   }
 
   private func reservedRegionPayload(kind: Any?) -> [[String: Any]] {

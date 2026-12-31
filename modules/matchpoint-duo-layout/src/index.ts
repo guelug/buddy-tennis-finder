@@ -20,6 +20,7 @@ export type DuoNativeSnapshot = {
   divisions: ReservedRegionSnapshot[];
   occlusions: ReservedRegionSnapshot[];
   safeArea?: { top: number; left: number; bottom: number; right: number };
+  tabBar?: { x: number; y: number; width: number; height: number };
 };
 
 type MatchPointDuoLayoutModule = {

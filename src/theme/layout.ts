@@ -2,6 +2,7 @@ import { Platform, StatusBar, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 import { trailingStatusReserve } from "@/lib/duo-layout";
+import { spacing } from "@/theme/tokens";
 
 /**
  * Alto seguro superior con fallback Android: algunos OEM (EMUI/Huawei) reportan
@@ -79,14 +80,9 @@ export function useTabBarScrollPadding(extra = 0) {
   const insets = useSafeAreaInsets();
   const { isWide } = useBreakpoint();
   const duo = useDuoLayout();
-  const { height } = useWindowDimensions();
   if (isWide && !duo.twoColumn) return Math.max(32, extra);
-  // Native tab bar already participates in the safe area. Keep a small gap so
-  // the last control is not flush with the bar, including the Duo vertical bar.
-  const shortCanvas = duo.twoColumn && height < 760 ? 16 : 0;
-  const duoBarClearance = duo.hingeAvailable ? 48 : 0;
-  const tableTopClearance = duo.tableTop ? 196 : 0;
-  return Math.max(24, insets.bottom) + 28 + shortCanvas + duoBarClearance + tableTopClearance + extra;
+  // Bottom inset comes from the system safe area and the measured tab bar.
+  return Math.max(insets.bottom, duo.safeArea.bottom, 0) + spacing.base + extra;
 }
 
 /** Safe area plus the active camera/status reserved region, in every pose. */
@@ -101,7 +97,9 @@ export function useContentInsets() {
       safe.right,
       nativeRight,
       duo.occlusionPadding.right,
-      trailingStatusReserve(window.width, window.height, Math.max(safe.right, nativeRight), duo.hingeAvailable)
+      // Status column fallback only when the native tab bar and safe area
+      // have not reported a trailing reserve yet.
+      nativeRight >= 64 || duo.tabBar ? 0 : trailingStatusReserve(window.width, window.height, Math.max(safe.right, nativeRight), duo.hingeAvailable)
     ),
     bottom: Math.max(safe.bottom, duo.safeArea.bottom, duo.occlusionPadding.bottom),
     left: Math.max(safe.left, duo.safeArea.left, duo.occlusionPadding.left)

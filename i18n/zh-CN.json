@@ -38,6 +38,7 @@
   "doubles.court": "球场",
   "doubles.notePlaceholder": "添加比赛备注（可选）",
   "doubles.save": "保存比赛",
+  "doubles.chooseHint": "请选择搭档和对手",
   "doubles.saving": "保存中…",
   "doubles.saved.title": "比赛已记录",
   "doubles.saved.body": "确认比分后，大家就可以互相评分。",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout, sameDuoSnapshot, tableTopPrimaryPlacement, tableTopSplitClearance, trailingStatusReserve } from "../src/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout, safeAreaIncludingTabBar, sameDuoSnapshot, tableTopPrimaryPlacement, tableTopSplitClearance, trailingStatusReserve } from "../src/lib/duo-layout";
 
 test("el iPhone cerrado conserva el layout compacto aunque el contenedor sea ancho", () => {
   const layout = resolveDuoLayout({
@@ -174,6 +174,26 @@ test("el display exterior cerrado reserva la columna de estado derecha", () => {
   assert.equal(trailingStatusReserve(466, 678, 62), 76);
   assert.equal(trailingStatusReserve(669, 951, 0), 0);
   assert.equal(trailingStatusReserve(669, 951, 20, true), 76);
+});
+
+test("la safe area incorpora el tab bar medido, vertical u horizontal", () => {
+  const closed = safeAreaIncludingTabBar(
+    { top: 0, left: 0, bottom: 0, right: 0 },
+    { x: 394, y: 392, width: 48, height: 262 },
+    466,
+    678
+  );
+  assert.equal(closed.right, 72);
+  assert.equal(closed.bottom, 0);
+
+  const tableTop = safeAreaIncludingTabBar(
+    { top: 0, left: 0, bottom: 34, right: 0 },
+    { x: 120, y: 860, width: 429, height: 64 },
+    669,
+    951
+  );
+  assert.equal(tableTop.bottom, 91);
+  assert.equal(tableTop.right, 0);
 });
 
 test("table-top secondary pane starts below the fold", () => {
