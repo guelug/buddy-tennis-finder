@@ -108,3 +108,19 @@ export function evenColumnCount(twoColumn: boolean, preferred = 2): number {
   if (!twoColumn) return 1;
   return preferred % 2 === 0 ? preferred : preferred + 1;
 }
+
+/** Place the book gap on the fold, even when the host is inset from the window. */
+export function bookColumnMetrics(
+  hostX: number,
+  hostWidth: number,
+  fold: ReservedRegion
+): { leftWidth: number; gap: number; rightWidth: number } {
+  const leftWidth = Math.max(0, fold.x - hostX);
+  const rightStart = Math.max(leftWidth, fold.x + fold.width - hostX);
+  const rightWidth = Math.max(0, hostX + hostWidth - (fold.x + fold.width));
+  return {
+    leftWidth,
+    gap: Math.max(0, rightStart - leftWidth),
+    rightWidth
+  };
+}

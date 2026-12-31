@@ -56,13 +56,14 @@ export function ScreenShell({
   const canvasWide = isWide || duo.twoColumn;
   const safeBottom = canvasWide && !duo.twoColumn ? Math.max(40, bottomInset || 32) : tabPadding;
   const horizontalPad = canvasWide ? spacing.xl : spacing.base;
-  // Inner-display camera occlusion only. Closed outer display keeps the phone insets.
+  // Inner-display camera sits in a top corner. Keep that band clear without
+  // shrinking every row: a side inset would pull book columns off the hinge.
   const occlusion = duo.twoColumn ? duo.occlusionPadding : { top: 0, right: 0, bottom: 0, left: 0 };
   const maxWidth = duo.twoColumn ? contentWidth.wide : contentWidth[width];
   // A definite width stops percentage-sized children from stretching the scroll canvas.
   const contentPx = Math.max(
     0,
-    Math.min(maxWidth, windowWidth - horizontalPad * 2 - occlusion.left - occlusion.right)
+    Math.min(maxWidth, windowWidth - horizontalPad * 2)
   );
   const [refreshing, setRefreshing] = useState(false);
 
@@ -107,8 +108,6 @@ export function ScreenShell({
       ]}
       contentContainerStyle={{
         paddingHorizontal: horizontalPad,
-        paddingLeft: horizontalPad + occlusion.left,
-        paddingRight: horizontalPad + occlusion.right,
         paddingTop: (topSafe ? Math.max(safe.top, spacing.sm) + spacing.sm : 0) + occlusion.top,
         paddingBottom: safeBottom + occlusion.bottom,
         alignItems: "center"

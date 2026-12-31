@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evenColumnCount, foldAxisFor, resolveDuoLayout } from "../src/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout } from "../src/lib/duo-layout";
 
 test("el iPhone cerrado conserva el layout compacto aunque el contenedor sea ancho", () => {
   const layout = resolveDuoLayout({
@@ -127,4 +127,11 @@ test("las grillas Duo usan un número par de columnas", () => {
   assert.equal(evenColumnCount(false, 2), 1);
   assert.equal(evenColumnCount(true, 2), 2);
   assert.equal(evenColumnCount(true, 3), 4);
+});
+
+test("las columnas libro reservan el pliegue aunque el host esté inset", () => {
+  const metrics = bookColumnMetrics(24, 903, { x: 455.5, y: 0, width: 40, height: 669, active: true });
+  assert.equal(metrics.leftWidth, 431.5);
+  assert.equal(metrics.gap, 40);
+  assert.equal(metrics.rightWidth, 431.5);
 });

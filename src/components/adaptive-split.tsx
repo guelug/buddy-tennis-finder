@@ -2,7 +2,7 @@ import { Children, useCallback, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { spacing } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
-import { evenColumnCount } from "@/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount } from "@/lib/duo-layout";
 
 type AdaptiveSplitProps = {
   primary: ReactNode;
@@ -10,6 +10,8 @@ type AdaptiveSplitProps = {
   /** When compact, stack secondary after primary. Default true. */
   stackSecondary?: boolean;
 };
+
+type HostFrame = { x: number; width: number };
 
 /**
  * Two related panes. Compact stays a single column. Open and book sit
@@ -21,20 +23,60 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
   const hostRef = useRef<View>(null);
   const primaryRef = useRef<View>(null);
   const [tableSpacer, setTableSpacer] = useState(Math.max(layout.foldGap, spacing.md));
+  const [tableLead, setTableLead] = useState(0);
+  const tableLeadRef = useRef(0);
   const [hostWidth, setHostWidth] = useState(0);
+  const [hostFrame, setHostFrame] = useState<HostFrame>({ x: 0, width: 0 });
   const splitGap = layout.book ? Math.max(layout.foldGap, spacing.md) : spacing.lg;
+  const bookMetrics =
+    layout.book && layout.fold && hostFrame.width > 0
+      ? bookColumnMetrics(hostFrame.x, hostFrame.width, layout.fold)
+      : null;
   const columnWidth = hostWidth > 0 ? Math.max(0, (hostWidth - splitGap) / 2) : undefined;
+
+  const measureHost = useCallback(() => {
+    hostRef.current?.measureInWindow((x, _y, width) => {
+      setHostFrame((current) =>
+        Math.abs(current.x - x) < 0.5 && Math.abs(current.width - width) < 0.5 ? current : { x, width }
+      );
+      setHostWidth((current) => (Math.abs(current - width) < 0.5 ? current : width));
+    });
+  }, []);
 
   const measureTableTop = useCallback(() => {
     if (!layout.tableTop || !layout.fold) {
       setTableSpacer(Math.max(layout.foldGap, spacing.md));
+      setTableLead(0);
       return;
     }
     const fold = layout.fold;
     primaryRef.current?.measureInWindow((_x, y, _w, height) => {
-      const primaryBottom = y + height;
+      const naturalY = y - tableLeadRef.current;
+      const primaryBottom = naturalY + height;
+      const foldTop = fold.y;
       const foldBottom = fold.y + fold.height;
-      const clear = Math.max(layout.foldGap, spacing.md, foldBottom - primaryBottom);
+      // Keep compact primary panes on one side of the fold. Tall scrolling
+      // blocks stay put so table-top does not open on an empty upper half.
+      if (naturalY < foldTop && primaryBottom > foldTop) {
+        const roomAbove = foldTop - naturalY;
+        if (height <= roomAbove) {
+          tableLeadRef.current = 0;
+          setTableLead(0);
+          setTableSpacer(Math.max(layout.foldGap, spacing.md, foldBottom - (y + height)));
+          return;
+        }
+        const roomBelow = Math.max(0, foldTop * 2 - foldBottom);
+        if (height <= roomBelow) {
+          const lead = Math.max(0, foldBottom - naturalY);
+          tableLeadRef.current = lead;
+          setTableLead(lead);
+          setTableSpacer(Math.max(layout.foldGap, spacing.md));
+          return;
+        }
+      }
+      tableLeadRef.current = 0;
+      setTableLead(0);
+      const clear = Math.max(layout.foldGap, spacing.md, foldBottom - (y + height));
       setTableSpacer(clear);
     });
   }, [layout.fold, layout.foldGap, layout.tableTop]);
@@ -51,6 +93,7 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
   if (layout.tableTop) {
     return (
       <View ref={hostRef} onLayout={measureTableTop} style={{ width: "100%" }}>
+        {tableLead > 0 ? <View style={{ height: tableLead }} /> : null}
         <View ref={primaryRef} onLayout={measureTableTop} style={{ gap: spacing.lg, width: "100%" }}>
           {primary}
         </View>
@@ -62,14 +105,33 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
 
   return (
     <View
-      onLayout={(event) => {
-        const next = event.nativeEvent.layout.width;
-        setHostWidth((current) => (Math.abs(current - next) < 0.5 ? current : next));
-      }}
-      style={{ alignItems: "stretch", flexDirection: "row", gap: splitGap, width: "100%" }}
+      ref={hostRef}
+      onLayout={measureHost}
+      style={{ alignItems: "stretch", flexDirection: "row", width: "100%" }}
     >
-      <View style={{ flexGrow: 1, flexShrink: 1, gap: spacing.lg, minWidth: 0, width: columnWidth }}>{primary}</View>
-      <View style={{ flexGrow: 1, flexShrink: 1, gap: spacing.lg, minWidth: 0, width: columnWidth }}>{secondary}</View>
+      <View
+        style={{
+          flexGrow: 1,
+          flexShrink: 1,
+          gap: spacing.lg,
+          minWidth: 0,
+          width: bookMetrics ? bookMetrics.leftWidth : columnWidth
+        }}
+      >
+        {primary}
+      </View>
+      <View style={{ width: bookMetrics ? bookMetrics.gap : splitGap }} />
+      <View
+        style={{
+          flexGrow: 1,
+          flexShrink: 1,
+          gap: spacing.lg,
+          minWidth: 0,
+          width: bookMetrics ? bookMetrics.rightWidth : columnWidth
+        }}
+      >
+        {secondary}
+      </View>
     </View>
   );
 }
@@ -85,6 +147,20 @@ export function AdaptiveGrid({ children, compactGap }: AdaptiveGridProps) {
   const columns = evenColumnCount(layout.twoColumn, 2);
   const items = Children.toArray(children).filter(Boolean);
   const gap = layout.twoColumn ? spacing.lg : (compactGap ?? spacing.sm);
+  const hostRef = useRef<View>(null);
+  const [hostFrame, setHostFrame] = useState<HostFrame>({ x: 0, width: 0 });
+  const bookMetrics =
+    layout.book && layout.fold && hostFrame.width > 0
+      ? bookColumnMetrics(hostFrame.x, hostFrame.width, layout.fold)
+      : null;
+
+  const measureHost = useCallback(() => {
+    hostRef.current?.measureInWindow((x, _y, width) => {
+      setHostFrame((current) =>
+        Math.abs(current.x - x) < 0.5 && Math.abs(current.width - width) < 0.5 ? current : { x, width }
+      );
+    });
+  }, []);
 
   if (columns === 1) {
     return (
@@ -94,10 +170,41 @@ export function AdaptiveGrid({ children, compactGap }: AdaptiveGridProps) {
     );
   }
 
+  if (bookMetrics) {
+    return (
+      <View
+        ref={hostRef}
+        onLayout={measureHost}
+        style={{ flexDirection: "row", flexWrap: "wrap", width: "100%" }}
+      >
+        {items.map((child, index) => {
+          const left = index % 2 === 0;
+          return (
+            <View
+              key={index}
+              style={{
+                marginBottom: gap,
+                marginLeft: left ? 0 : bookMetrics.gap,
+                minWidth: 0,
+                width: left ? bookMetrics.leftWidth : bookMetrics.rightWidth
+              }}
+            >
+              {child}
+            </View>
+          );
+        })}
+      </View>
+    );
+  }
+
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap, width: "100%" }}>
+    <View
+      ref={hostRef}
+      onLayout={measureHost}
+      style={{ flexDirection: "row", flexWrap: "wrap", gap, width: "100%" }}
+    >
       {items.map((child, index) => (
-        <View key={index} style={{ flexGrow: 1, minWidth: 0, width: layout.book ? "46%" : "48%" }}>
+        <View key={index} style={{ flexGrow: 1, minWidth: 0, width: "48%" }}>
           {child}
         </View>
       ))}
