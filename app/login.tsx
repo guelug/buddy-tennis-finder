@@ -24,6 +24,7 @@ import {
   useAuth
 } from "@/lib/firebase-auth";
 import { broadcast, colors, radii, shadows, spacing, typography, useBreakpoint, useThemeMode } from "@/theme";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { useI18n } from "@/lib/i18n";
 
 type EmailMode = "signin" | "signup";
@@ -39,6 +40,8 @@ export default function LoginScreen() {
   const navReady = Boolean(rootNavigationState?.key);
   const { height: viewportHeight } = useWindowDimensions();
   const { isDesktop } = useBreakpoint();
+  const duo = useDuoLayout();
+  const splitLogin = isDesktop || duo.twoColumn;
   const { isLight, toggleMode } = useThemeMode();
   const { t } = useI18n();
   const [busy, setBusy] = useState<"google" | "apple" | "email" | null>(null);
@@ -489,9 +492,9 @@ export default function LoginScreen() {
   // -------------------------------------------------------------------------
   // Desktop (≥1024): split-screen — panel de marca a la izquierda, login a la derecha.
   // -------------------------------------------------------------------------
-  if (isDesktop) {
+  if (splitLogin) {
     return (
-      <View style={{ flex: 1, flexDirection: "row", backgroundColor: pageBackground, minHeight: viewportHeight, overflow: "hidden" }}>
+      <View style={{ flex: 1, flexDirection: duo.tableTop ? "column" : "row", backgroundColor: pageBackground, minHeight: viewportHeight, overflow: "hidden" }}>
         <LiveBackground
           source={bgLoginLive}
           lightSource={bgLoginLiveLight}
@@ -537,7 +540,7 @@ export default function LoginScreen() {
         <View
           style={{
             flex: 0.85,
-            minWidth: 420,
+            minWidth: duo.twoColumn ? 0 : 420,
             alignItems: "center",
             justifyContent: "center",
             padding: spacing.xxl,

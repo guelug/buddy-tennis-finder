@@ -8,6 +8,7 @@ import { Icon } from "@/components/icon";
 import { LoadingView } from "@/components/loading-view";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { LiveBackground } from "@/components/live-visuals";
 import { expressCoachInterest, getCoachAd } from "@/lib/community";
 import { useAuth } from "@/lib/firebase-auth";
@@ -52,7 +53,9 @@ export default function CoachDetailScreen() {
   const ownAd = ad.ownerId === user?.uid;
   return (
     <LiveBackground overlay={0.48}>
-      <ScreenShell width="base">
+      <ScreenShell width="wide">
+        <AdaptiveSplit
+          primary={(
         <Animated.View entering={FadeInUp.springify().damping(19)} style={{ alignItems: "center", gap: spacing.md, paddingTop: spacing.xl }}>
           <View style={{ borderColor: `${colors.neon}88`, borderRadius: 999, borderWidth: 3, boxShadow: shadows.courtGlow, padding: 4 }}><Avatar name={ad.coachName} photoURL={ad.photoURL} size={112} /></View>
           <View style={{ alignItems: "center", gap: 4 }}>
@@ -61,6 +64,9 @@ export default function CoachDetailScreen() {
           </View>
         </Animated.View>
 
+          )}
+          secondary={(
+            <>
         <View style={{ backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.xl, borderWidth: 1, gap: spacing.md, padding: spacing.lg }}>
           <Text style={{ ...typography.title, color: colors.neon, fontSize: 25 }}>{ad.headline}</Text>
           <Text selectable style={{ ...typography.body, color: colors.textSecondary, lineHeight: 24 }}>{ad.bio}</Text>
@@ -76,6 +82,9 @@ export default function CoachDetailScreen() {
             <Text style={{ ...typography.footnote, color: colors.textTertiary, textAlign: "center" }}>{t("coach.interestNotice")}</Text>
           </View>
         )}
+            </>
+          )}
+        />
       </ScreenShell>
     </LiveBackground>
   );

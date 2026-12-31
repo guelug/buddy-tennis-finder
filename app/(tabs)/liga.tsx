@@ -15,6 +15,8 @@ import { SectionTitle } from "@/components/section-title";
 import { CountUp } from "@/components/count-up";
 import { LoadingView } from "@/components/loading-view";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { WebShell } from "@/components/web/web-shell";
 import {
   bgLeaguesLive,
@@ -79,13 +81,14 @@ type RankingScreenProps = {
 };
 
 function LigaNative({ rankings, currentPlayerId, currentLevel, area }: RankingScreenProps) {
+  const duo = useDuoLayout();
   const [division, setDivision] = useState<Division>(currentLevel);
   const [mode, setMode] = useState<CompetitionMode>("individual");
   const background = getCompetitionBackground(mode);
   const content = <LigaContent division={division} onDivisionChange={setDivision} mode={mode} onModeChange={setMode} rankings={rankings} currentPlayerId={currentPlayerId} currentLevel={currentLevel} area={area} />;
   return (
     <LiveBackground source={background.source} lightSource={background.lightSource} overlay={0.4}>
-      <ScreenShell width="base">{content}</ScreenShell>
+      <ScreenShell width={duo.twoColumn ? "wide" : "base"}>{content}</ScreenShell>
     </LiveBackground>
   );
 }
@@ -557,6 +560,7 @@ function LigaContent({
   area: { city?: string; country?: string };
 }) {
   const { isWebDesktop } = usePlatformLayout();
+  const duo = useDuoLayout();
   const { t } = useI18n();
   // Por defecto el jugador ve SU región: es su competición real. El global
   // queda a un toque para dar contexto mientras la base de usuarios crece.
@@ -628,8 +632,30 @@ function LigaContent({
     );
   }
 
-  return (
-    <View style={{ gap: spacing.lg }}>
+  const rankingBoard = (
+    <>
+      <SectionTitle title={t("ranking.podium")} />
+      <Podium entries={podium} />
+      <SectionTitle
+        title={t("ranking.fullStandings")}
+        actionLabel={t("ranking.findRival")}
+        onAction={() => router.push("/")}
+      />
+      <Card pad="base" gap="xs" style={{ overflow: "hidden", padding: 0 }}>
+        {rest.map((entry, index) => (
+          <RankingRow
+            key={entry.playerId}
+            entry={entry}
+            highlight={entry.playerId === currentPlayerId}
+            index={index}
+          />
+        ))}
+      </Card>
+    </>
+  );
+
+  const rankingLead = (
+    <>
       {modeNav}
       <ConceptHero
         kicker={t("ranking.hero.kicker").replace("{circuit}", divisionMeta.circuit)}
@@ -697,26 +723,19 @@ function LigaContent({
           pct={challenge.pct}
         />
       ) : null}
+    </>
+  );
 
-      <SectionTitle title={t("ranking.podium")} />
-      <Podium entries={podium} />
-
-      <SectionTitle
-        title={t("ranking.fullStandings")}
-        actionLabel={t("ranking.findRival")}
-        onAction={() => router.push("/")}
-      />
-
-      <Card pad="base" gap="xs" style={{ overflow: "hidden", padding: 0 }}>
-        {rest.map((entry, index) => (
-          <RankingRow
-            key={entry.playerId}
-            entry={entry}
-            highlight={entry.playerId === currentPlayerId}
-            index={index}
-          />
-        ))}
-      </Card>
+  return (
+    <View style={{ gap: spacing.lg }}>
+      {duo.twoColumn ? (
+        <AdaptiveSplit primary={rankingLead} secondary={rankingBoard} />
+      ) : (
+        <>
+          {rankingLead}
+          {rankingBoard}
+        </>
+      )}
     </View>
   );
 }

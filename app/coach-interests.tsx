@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveGrid } from "@/components/adaptive-split";
 import { LiveBackground } from "@/components/live-visuals";
 import { markCoachInterestRead, subscribeToCoachInterests } from "@/lib/community";
 import { useAuth } from "@/lib/firebase-auth";
@@ -25,7 +26,7 @@ export default function CoachInterestsScreen() {
           <Text style={{ ...typography.caption, color: colors.neon, fontWeight: "900" }}>{t("coach.interests.kicker")}</Text>
           <Text style={{ ...typography.title, color: colors.textPrimary }}>{t("coach.interests.title")}</Text>
         </View>
-        {items.length ? items.map((item) => (
+        {items.length ? <AdaptiveGrid>{items.map((item) => (
           <View key={item.id} style={{ alignItems: "center", backgroundColor: colors.surface, borderColor: item.readAt ? colors.border : colors.neon, borderRadius: radii.lg, borderWidth: 1, flexDirection: "row", gap: spacing.md, padding: spacing.lg }}>
             <Avatar name={item.interestedName} photoURL={item.interestedPhotoURL} size={52} />
             <View style={{ flex: 1 }}>
@@ -35,7 +36,7 @@ export default function CoachInterestsScreen() {
             </View>
             <Icon name="tennis" size={23} color={colors.neon as string} />
           </View>
-        )) : (
+        ))}</AdaptiveGrid> : (
           <View style={{ alignItems: "center", gap: spacing.md, padding: spacing.xxl }}>
             <Icon name="users" size={42} color={colors.textTertiary as string} />
             <Text style={{ ...typography.body, color: colors.textSecondary, textAlign: "center" }}>{t("coach.interests.empty")}</Text>

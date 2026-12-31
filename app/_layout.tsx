@@ -15,6 +15,7 @@ import { initCrashReporting } from "@/lib/crash-reporting";
 import { primeFeedback } from "@/lib/feedback";
 import { getLocalAIAvailability } from "@/lib/matchpoint-assistant";
 import { useAppFonts } from "@/lib/use-app-fonts";
+import { DuoLayoutProvider } from "@/lib/duo-layout-context";
 import { colors, ThemeModeProvider, useThemeMode } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
@@ -57,9 +58,11 @@ export default function RootLayout() {
     <LayoutAnimationConfig skipEntering={Platform.OS === "android"} skipExiting={Platform.OS === "android"}>
       <ThemeModeProvider>
         <I18nProvider>
-          <AppErrorBoundary>
-            <RootLayoutContent />
-          </AppErrorBoundary>
+          <DuoLayoutProvider>
+            <AppErrorBoundary>
+              <RootLayoutContent />
+            </AppErrorBoundary>
+          </DuoLayoutProvider>
         </I18nProvider>
       </ThemeModeProvider>
     </LayoutAnimationConfig>

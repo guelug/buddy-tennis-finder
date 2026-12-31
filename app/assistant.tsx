@@ -18,6 +18,7 @@ import {
   type AssistantContext
 } from "@/lib/matchpoint-assistant";
 import { colors, radii, spacing, typography } from "@/theme";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 
 type Message = { id: string; role: "assistant" | "user"; text: string; actions?: AssistantAction[] };
 
@@ -35,6 +36,7 @@ export default function AssistantScreen() {
   const { buddy } = useMatchBuddy();
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
+  const duo = useDuoLayout();
   const scrollRef = useRef<ScrollView>(null);
   const [context, setContext] = useState<AssistantContext | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -138,6 +140,35 @@ export default function AssistantScreen() {
         keyboardVerticalOffset={Platform.OS === "ios" ? insets.top + 44 : 0}
         style={{ flex: 1 }}
       >
+        <View style={{ flex: 1, flexDirection: duo.twoColumn && !duo.tableTop ? "row" : "column" }}>
+        {duo.twoColumn ? (
+          <View style={{ gap: spacing.md, padding: spacing.base, width: duo.tableTop ? "100%" : "38%" }}>
+            <Animated.View entering={FadeInUp} style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.xl, borderWidth: 1, gap: spacing.sm, padding: spacing.lg }}>
+              <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
+                <MatchBuddyAvatar size={48} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ ...typography.headline, color: colors.textPrimary }}>{buddy.name} · Match Buddy</Text>
+                  <Text style={{ ...typography.footnote, color: colors.neon }}>{provider}</Text>
+                </View>
+              </View>
+              <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("assistant.disclaimer")}</Text>
+            </Animated.View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+              {SUGGESTION_KEYS.map((key) => (
+                <Pressable
+                  key={key}
+                  accessibilityRole="button"
+                  disabled={sending}
+                  accessibilityState={{ disabled: sending }}
+                  onPress={() => void send(t(key))}
+                  style={{ backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.pill, borderWidth: 1, minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md }}
+                >
+                  <Text style={{ ...typography.footnote, color: colors.textPrimary }}>{t(key)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
@@ -147,6 +178,8 @@ export default function AssistantScreen() {
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
           contentContainerStyle={{ gap: spacing.md, padding: spacing.base, paddingBottom: spacing.lg }}
         >
+          {duo.twoColumn ? null : (
+            <>
           <Animated.View entering={FadeInUp} style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.xl, borderWidth: 1, gap: spacing.sm, padding: spacing.lg }}>
             <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
               <MatchBuddyAvatar size={48} />
@@ -172,6 +205,8 @@ export default function AssistantScreen() {
               </Pressable>
             ))}
           </View>
+            </>
+          )}
 
           {messages.map((message) => (
             <View key={message.id} style={{ alignSelf: message.role === "user" ? "flex-end" : "flex-start", gap: spacing.xs, maxWidth: "92%" }}>
@@ -197,6 +232,7 @@ export default function AssistantScreen() {
           ))}
           {sending ? <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("assistant.thinking")}</Text> : null}
         </ScrollView>
+        </View>
 
         {/*
           Antes iba en position:absolute, fuera del flujo: el teclado la tapaba

@@ -13,6 +13,8 @@ import { PrimaryButton } from "@/components/primary-button";
 import { MatchBuddyAvatar, useMatchBuddy } from "@/components/match-buddy-picker";
 import { NativeAdCard } from "@/components/native-ad-card";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveGrid, AdaptiveSplit } from "@/components/adaptive-split";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { WazeLogo } from "@/components/icons/waze-logo";
 import { getHomeData } from "@/lib/app-api";
 import { subscribeToActiveCoachAds, subscribeToCoachInterests } from "@/lib/community";
@@ -44,6 +46,8 @@ export default function HomeScreen() {
   const { user } = useAuth();
   const { t } = useI18n();
   const { isWebDesktop } = usePlatformLayout();
+  const duo = useDuoLayout();
+  const wideHome = isWebDesktop || duo.twoColumn;
   const [player, setPlayer] = useState<Player | null>(null);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [proposals, setProposals] = useState<MatchProposal[]>([]);
@@ -106,7 +110,7 @@ export default function HomeScreen() {
   return (
     <LiveBackground overlay={0.58}>
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
-      <ScreenShell width={isWebDesktop ? "wide" : "base"} bottomInset={isWebDesktop ? 64 : 8} onRefresh={loadHome} keyboardAware={false}>
+      <ScreenShell width={wideHome ? "wide" : "base"} bottomInset={isWebDesktop ? 64 : 8} onRefresh={loadHome} keyboardAware={false}>
         <HomeHeader player={player} intro={t("home.tennisIn.subtitle")} isDesktop={isWebDesktop} isLight={isLight} />
 
         {error ? (
@@ -129,29 +133,29 @@ export default function HomeScreen() {
           </Pressable>
         ) : null}
 
-        {isWebDesktop ? (
-          <View style={{ alignItems: "stretch", flexDirection: "row", gap: spacing.xl }}>
-            <View style={{ flex: 1.7, minWidth: 0 }}><NextMatchCard proposal={nextMatch} club={nextClub} player={player} desktop /></View>
-            <DesktopPulse player={player} proposals={proposals} clubs={clubs} />
-          </View>
+        {wideHome ? (
+          <AdaptiveSplit
+            primary={<NextMatchCard proposal={nextMatch} club={nextClub} player={player} desktop={wideHome} />}
+            secondary={isWebDesktop ? <DesktopPulse player={player} proposals={proposals} clubs={clubs} /> : <InviteFriendsCard playerName={player?.name} desktop={wideHome} />}
+          />
         ) : <NextMatchCard proposal={nextMatch} club={nextClub} player={player} />}
 
-        <InviteFriendsCard playerName={player?.name} desktop={isWebDesktop} />
+        {wideHome && !isWebDesktop ? null : <InviteFriendsCard playerName={player?.name} desktop={isWebDesktop} />}
 
         <SectionTitle title={t("home.tennisIn.title").replace("{country}", countryLabel)} subtitle={t("home.tennisIn.subtitle")} />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: isWebDesktop ? spacing.lg : spacing.sm }}>
-          {stories.map((story, index) => <StoryCard key={story.title} {...story} index={index} image={index ? communityImage : tournamentImage} desktop={isWebDesktop} />)}
+        <AdaptiveGrid compactGap={spacing.sm}>
+          {stories.map((story, index) => <StoryCard key={story.title} {...story} index={index} image={index ? communityImage : tournamentImage} desktop={wideHome} />)}
           {/* Va al final de la fila y solo aparece si hay anuncio: si no
               carga, la parrilla queda exactamente como estaba. */}
-          <NativeAdCard desktop={isWebDesktop} age={player?.age} />
-        </View>
+          <NativeAdCard desktop={wideHome} age={player?.age} />
+        </AdaptiveGrid>
 
         <View style={{ gap: spacing.md }}>
             <SectionTitle title={t("home.coaches.title")} subtitle={t("home.coaches.subtitle")} trailing={coachAds.length ? t("home.promoted") : undefined} />
             {coachAds.length ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
-              {coachAds.slice(0, isWebDesktop ? 3 : 2).map((ad) => <CoachCard key={ad.id} ad={ad} compact />)}
-            </View>
+            <AdaptiveGrid>
+              {coachAds.slice(0, wideHome ? 4 : 2).map((ad) => <CoachCard key={ad.id} ad={ad} compact />)}
+            </AdaptiveGrid>
             ) : (
               <Card style={{ alignItems: "center", gap: spacing.sm }}>
                 <Icon name="users" size={30} color={colors.neon as string} />
@@ -165,13 +169,13 @@ export default function HomeScreen() {
             </View>
           </View>
 
-        <View style={{ alignContent: "flex-start", flexDirection: "row", flexWrap: "wrap", gap: isWebDesktop ? spacing.lg : spacing.sm, width: "100%" }}>
+        <AdaptiveGrid compactGap={spacing.sm}>
           <QuickAction
             imageDark={iconPublishDark}
             imageLight={iconPublishLight}
             label={t("home.quick.assistant")}
             detail={t("home.quick.assistantDetail")}
-            desktop={isWebDesktop}
+            desktop={wideHome}
             onPress={() => router.push("/assistant" as never)}
           />
           <QuickAction
@@ -179,7 +183,7 @@ export default function HomeScreen() {
             imageLight={iconSearchLight}
             label={t("home.quick.rivals")}
             detail={t("home.quick.rivalsDetail")}
-            desktop={isWebDesktop}
+            desktop={wideHome}
             onPress={() => router.push("/")}
           />
           <QuickAction
@@ -187,7 +191,7 @@ export default function HomeScreen() {
             imageLight={iconReserveLight}
             label={t("home.quick.publish")}
             detail={t("home.quick.publishDetail")}
-            desktop={isWebDesktop}
+            desktop={wideHome}
             onPress={() => router.push({ pathname: "/", params: { publish: "1" } })}
           />
           <QuickAction
@@ -195,7 +199,7 @@ export default function HomeScreen() {
             imageLight={iconRankingLight}
             label={t("tabs.ranking")}
             detail={t("home.quick.rankingDetail")}
-            desktop={isWebDesktop}
+            desktop={wideHome}
             onPress={() => router.push("/liga")}
           />
           <QuickAction
@@ -203,7 +207,7 @@ export default function HomeScreen() {
             imageLight={iconPublishLight}
             label={t("profile.inviteShort")}
             detail={t("profile.inviteHint")}
-            desktop={isWebDesktop}
+            desktop={wideHome}
             onPress={() => router.push("/invite" as never)}
           />
           <QuickAction
@@ -211,19 +215,19 @@ export default function HomeScreen() {
             imageLight={iconSearchLight}
             label={t("nav.coaches")}
             detail={t("home.coaches.subtitle")}
-            desktop={isWebDesktop}
+            desktop={wideHome}
             onPress={() => router.push("/coaches" as never)}
           />
-        </View>
+        </AdaptiveGrid>
 
         <SectionTitle title={t("home.selection.title")} subtitle={t("home.selection.subtitle")} trailing={t("home.sponsored")} />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: isWebDesktop ? spacing.lg : spacing.sm }}>
-          {commerce.map((item, index) => <CommerceCard key={item.name} {...item} image={index ? productTwo : productOne} desktop={isWebDesktop} />)}
-        </View>
+        <AdaptiveGrid compactGap={spacing.sm}>
+          {commerce.map((item, index) => <CommerceCard key={item.name} {...item} image={index ? productTwo : productOne} desktop={wideHome} />)}
+        </AdaptiveGrid>
 
-        <Card pad={isWebDesktop ? "xl" : "lg"} style={isWebDesktop ? { backgroundColor: isLight ? "rgba(255,255,255,.94)" : "rgba(10,19,13,.86)", borderColor: isLight ? colors.border : `${colors.neon}33` } : undefined}>
+        <Card pad={wideHome ? "xl" : "lg"} style={wideHome ? { backgroundColor: isLight ? "rgba(255,255,255,.94)" : "rgba(10,19,13,.86)", borderColor: isLight ? colors.border : `${colors.neon}33` } : undefined}>
           <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("home.community.title")}</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: isWebDesktop ? spacing.lg : spacing.sm }}><CommunityStat icon="users" value={0} label={t("home.stats.members")} desktop={isWebDesktop} /><CommunityStat icon="calendar-clock" value={proposals.filter((item) => item.status === "accepted").length} label={t("tabs.matches")} desktop={isWebDesktop} /><CommunityStat icon="trophy" value={0} label={t("home.stats.tournaments")} desktop={isWebDesktop} /><CommunityStat icon="building" value={clubs.length} label={t("home.stats.clubs")} desktop={isWebDesktop} /></View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: wideHome ? spacing.lg : spacing.sm }}><CommunityStat icon="users" value={0} label={t("home.stats.members")} desktop={wideHome} /><CommunityStat icon="calendar-clock" value={proposals.filter((item) => item.status === "accepted").length} label={t("tabs.matches")} desktop={wideHome} /><CommunityStat icon="trophy" value={0} label={t("home.stats.tournaments")} desktop={wideHome} /><CommunityStat icon="building" value={clubs.length} label={t("home.stats.clubs")} desktop={wideHome} /></View>
         </Card>
       </ScreenShell>
       </SafeAreaView>

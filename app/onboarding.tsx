@@ -32,6 +32,7 @@ import { useAuth } from "@/lib/firebase-auth";
 import { getClubs, getPlayer, savePlayerProfile } from "@/lib/firestore";
 import { openInWaze } from "@/lib/waze";
 import { colors, contentWidth, spacing, statusBarTopInset, typography, radii, shadows, useThemeMode } from "@/theme";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { AccountRole, Club, Gender, MatchFormat, PlayerProfileInput, PlayerSkills, SkillLevel } from "@/types";
 import { CITIES_BY_COUNTRY, CITIES_BY_REGION, REGIONS_BY_COUNTRY, selectableCountries, Country } from "@/data/seed";
 import { SUPPORTED_LANGUAGES, useI18n } from "@/lib/i18n";
@@ -143,7 +144,8 @@ function onlyOption<T>(options: readonly T[]): T | null {
 
 export default function OnboardingScreen() {
   const { width } = useWindowDimensions();
-  const compact = width < 560;
+  const duo = useDuoLayout();
+  const compact = width < 560 && !duo.twoColumn;
   const insets = useSafeAreaInsets();
   const { isLight } = useThemeMode();
   const { user } = useAuth();
@@ -400,7 +402,7 @@ export default function OnboardingScreen() {
         alignItems: "center"
       }}
     >
-      <View style={{ width: "100%", maxWidth: contentWidth.narrow + 80, gap: spacing.lg }}>
+      <View style={{ width: "100%", maxWidth: duo.twoColumn ? contentWidth.wide : contentWidth.narrow + 80, gap: spacing.lg }}>
         <BrandBadge />
         <StepProgress current={step} total={QUESTIONS.length} />
 
@@ -504,7 +506,7 @@ export default function OnboardingScreen() {
               : undefined
           ]}
         >
-          <View style={{ alignSelf: "center", gap: spacing.sm, maxWidth: contentWidth.narrow + 80, width: "100%" }}>
+          <View style={{ alignSelf: "center", gap: spacing.sm, maxWidth: duo.twoColumn ? contentWidth.wide : contentWidth.narrow + 80, width: "100%" }}>
             <View style={{ flexDirection: "row", gap: spacing.sm }}>
               {step > 0 ? (
                 <View style={{ flex: 1 }}>

@@ -138,7 +138,7 @@ export default function CoachAdScreen() {
 
   return (
     <LiveBackground overlay={0.5}>
-      <ScreenShell width="base">
+      <ScreenShell width="wide">
         <View style={{ gap: spacing.xs, paddingTop: spacing.md }}>
           <Text style={{ ...typography.caption, color: colors.neon, fontWeight: "900", letterSpacing: 1.5 }}>{t("coachAd.kicker")}</Text>
           <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 31 }}>{t("coachAd.title")}</Text>

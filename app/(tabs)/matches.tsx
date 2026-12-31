@@ -10,6 +10,8 @@ import { ConceptHero } from "@/components/concept-hero";
 import { Icon, type IconName } from "@/components/icon";
 import { bgMatchControl, bgMatchControlLight, BroadcastHeader, GlassPanel, LiveBackground, LiveBallStage } from "@/components/live-visuals";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveGrid, AdaptiveSplit } from "@/components/adaptive-split";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { ScreenHero } from "@/components/screen-hero";
 import { PrimaryButton } from "@/components/primary-button";
 import { StatusBadge } from "@/components/status-badge";
@@ -91,6 +93,7 @@ function MatchesWeb() {
 
 function MatchesNative() {
   const { isWide } = usePlatformLayout();
+  const duo = useDuoLayout();
   const heroBleed = isWide ? spacing.xl : spacing.base;
   const state = useMatchesState();
   const { t } = useI18n();
@@ -112,46 +115,53 @@ function MatchesNative() {
           />
         </Animated.View>
 
-        <MatchOpsHero state={state} />
+        <AdaptiveSplit
+          primary={(
+            <>
+              <MatchOpsHero state={state} />
+              <TeamSeekingSection state={state} />
+              {state.actionCount > 0 ? (
+                <ActionBanner count={state.actionCount} onPress={() => state.setFilter("results")} />
+              ) : null}
+            </>
+          )}
+          secondary={(
+            <>
+              <Animated.View entering={FadeIn.delay(60).springify()}>
+                <SegmentedTabs<MatchFilter>
+                  value={state.filter}
+                  onChange={state.setFilter}
+                  tabs={[
+                    { id: "all", label: t("matches.tabs.all"), count: state.counts.all },
+                    { id: "proposed", label: t("matches.tabs.proposed"), count: state.counts.proposed },
+                    { id: "accepted", label: t("matches.tabs.accepted"), count: state.counts.accepted },
+                    { id: "results", label: t("matches.tabs.results"), count: state.rooms.length }
+                  ]}
+                />
+              </Animated.View>
 
-        <TeamSeekingSection state={state} />
-
-        {state.actionCount > 0 ? (
-          <ActionBanner count={state.actionCount} onPress={() => state.setFilter("results")} />
-        ) : null}
-
-        <Animated.View entering={FadeIn.delay(60).springify()}>
-          <SegmentedTabs<MatchFilter>
-            value={state.filter}
-            onChange={state.setFilter}
-            tabs={[
-              { id: "all", label: t("matches.tabs.all"), count: state.counts.all },
-              { id: "proposed", label: t("matches.tabs.proposed"), count: state.counts.proposed },
-              { id: "accepted", label: t("matches.tabs.accepted"), count: state.counts.accepted },
-              { id: "results", label: t("matches.tabs.results"), count: state.rooms.length }
-            ]}
-          />
-        </Animated.View>
-
-        {state.filter === "results" ? (
-          <>
-            <PrimaryButton
-              label={t("doubles.title")}
-              variant="outline"
-              icon={<Icon name="users" size={17} color={colors.neon as string} />}
-              onPress={() => router.push("/record-doubles" as never)}
-            />
-            <RoomsList state={state} columns={1} />
-          </>
-        ) : state.filtered.length === 0 ? (
-          <EmptyState filter={state.filter} />
-        ) : (
-          <View style={{ gap: spacing.sm }}>
-            {state.filtered.map((proposal, index) => (
-              <MatchRowNative key={proposal.id} proposal={proposal} index={index} state={state} />
-            ))}
-          </View>
-        )}
+              {state.filter === "results" ? (
+                <>
+                  <PrimaryButton
+                    label={t("doubles.title")}
+                    variant="outline"
+                    icon={<Icon name="users" size={17} color={colors.neon as string} />}
+                    onPress={() => router.push("/record-doubles" as never)}
+                  />
+                  <RoomsList state={state} columns={duo.twoColumn ? 2 : 1} />
+                </>
+              ) : state.filtered.length === 0 ? (
+                <EmptyState filter={state.filter} />
+              ) : (
+                <AdaptiveGrid>
+                  {state.filtered.map((proposal, index) => (
+                    <MatchRowNative key={proposal.id} proposal={proposal} index={index} state={state} />
+                  ))}
+                </AdaptiveGrid>
+              )}
+            </>
+          )}
+        />
       </ScreenShell>
 
       <RoomModal state={state} />

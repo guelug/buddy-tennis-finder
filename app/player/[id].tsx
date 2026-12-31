@@ -10,6 +10,7 @@ import { LoadingView } from "@/components/loading-view";
 import { PrimaryButton } from "@/components/primary-button";
 import { WazeLogo } from "@/components/icons/waze-logo";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { averageReviewSkills, SkillRadar, skillsFromRating } from "@/components/skill-radar";
 import { getClubs, getPlayer } from "@/lib/firestore";
 import { getReviewsForPlayer } from "@/lib/match-room";
@@ -103,6 +104,8 @@ export default function PublicPlayerProfile() {
           <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textSecondary }}>{t("matches.error.fallback")}</Text>
           <PrimaryButton label={t("common.retry")} onPress={() => setAttempt((value) => value + 1)} />
         </GlassPanel> : null}
+        <AdaptiveSplit
+          primary={(
         <Animated.View entering={FadeInUp.springify().damping(20)}>
           <GlassPanel>
             <View style={{ alignItems: "center", gap: spacing.sm }}>
@@ -127,6 +130,9 @@ export default function PublicPlayerProfile() {
           </GlassPanel>
         </Animated.View>
 
+          )}
+          secondary={(
+            <>
         <Animated.View entering={FadeIn.delay(90).springify()}>
           <GlassPanel>
             <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("profile.skills.title")}</Text>
@@ -154,6 +160,9 @@ export default function PublicPlayerProfile() {
         </GlassPanel>
 
         <PrimaryButton label={t("player.openMatches")} icon={<Icon name="calendar-plus" size={17} color={colors.textOnBall as string} />} onPress={() => router.replace("/")} />
+            </>
+          )}
+        />
       </ScreenShell>
     </LiveBackground>
   );

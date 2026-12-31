@@ -8,6 +8,7 @@ import { Icon } from "@/components/icon";
 import { LoadingView } from "@/components/loading-view";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { GlassPanel, LiveBackground, bgLeaguesLive, bgLeaguesLiveLight } from "@/components/live-visuals";
 import { findPublicLeague } from "@/data/competition-hub";
 import { DIVISION_LABELS, DIVISION_META } from "@/data/rankings";
@@ -87,7 +88,10 @@ export default function PublicLeagueScreen() {
 
   return (
     <LiveBackground source={bgLeaguesLive} lightSource={bgLeaguesLiveLight} overlay={0.45}>
-      <ScreenShell onRefresh={load}>
+      <ScreenShell onRefresh={load} width="wide">
+        <AdaptiveSplit
+          primary={(
+            <>
         <Card variant="premium" style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, boxShadow: shadows.courtGlow }}>
           <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
             <Text style={{ ...broadcast.jersey, color: colors.neon, fontSize: 12, letterSpacing: 1.6 }}>
@@ -113,6 +117,10 @@ export default function PublicLeagueScreen() {
           </Card>
         ) : null}
 
+            </>
+          )}
+          secondary={(
+            <>
         <GlassPanel pad="md">
           <Text style={{ ...typography.subheadline, color: colors.textPrimary, marginBottom: spacing.sm }}>
             {t("league.detail.standings")}
@@ -183,6 +191,9 @@ export default function PublicLeagueScreen() {
             />
           ) : null}
         </View>
+            </>
+          )}
+        />
       </ScreenShell>
     </LiveBackground>
   );

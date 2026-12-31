@@ -18,6 +18,8 @@ import { ModalSheet } from "@/components/modal-sheet";
 import { PrimaryButton } from "@/components/primary-button";
 import { PlayerCard } from "@/components/player-card";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveGrid, AdaptiveSplit } from "@/components/adaptive-split";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { ScreenHero } from "@/components/screen-hero";
 import { WebShell } from "@/components/web/web-shell";
 import { SearchCandidatesCta } from "@/components/search-candidates-cta";
@@ -115,20 +117,9 @@ function DiscoverNative() {
     );
   }
 
-  return (
-    <LiveBackground source={bgRivalRadar} lightSource={bgRivalRadarLight} overlay={0.4}>
-      <ScreenShell onRefresh={state.refresh}>
-        <Animated.View entering={FadeIn.springify().damping(20)}>
-          <ScreenHero
-            bleed={heroBleed}
-            hint={t("rivals.hero.hint").replace("{count}", String(state.openProposals.length)).replace("{level}", levelLabel(state.currentPlayer?.level ?? "c"))}
-            stats={[
-              { label: t("tabs.rivals"), value: state.candidates.length },
-              { label: t("rivals.hero.open"), value: state.openProposals.length }
-            ]}
-          />
-        </Animated.View>
-
+  const duo = useDuoLayout();
+  const discoverBody = (
+    <>
         <SearchCandidatesCta
           loading={state.searching}
           count={state.visibleCandidates.length}
@@ -170,6 +161,7 @@ function DiscoverNative() {
             <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>
               {t("rivals.open.title").replace("{count}", String(state.openProposals.length))}
             </Text>
+            <AdaptiveGrid>
             {state.openProposals.map(({ proposal, clubName, sharedClub }, index) => (
               <OpenProposalCard
                 key={proposal.id}
@@ -182,6 +174,7 @@ function DiscoverNative() {
                 index={index}
               />
             ))}
+            </AdaptiveGrid>
           </View>
         ) : null}
 
@@ -206,7 +199,31 @@ function DiscoverNative() {
           </View>
         </Animated.View>
 
-        <CandidateResults state={state} />
+        {duo.twoColumn ? null : <CandidateResults state={state} />}
+    </>
+  );
+
+  return (
+    <LiveBackground source={bgRivalRadar} lightSource={bgRivalRadarLight} overlay={0.4}>
+      <ScreenShell onRefresh={state.refresh}>
+        <Animated.View entering={FadeIn.springify().damping(20)}>
+          <ScreenHero
+            bleed={heroBleed}
+            hint={t("rivals.hero.hint").replace("{count}", String(state.openProposals.length)).replace("{level}", levelLabel(state.currentPlayer?.level ?? "c"))}
+            stats={[
+              { label: t("tabs.rivals"), value: state.candidates.length },
+              { label: t("rivals.hero.open"), value: state.openProposals.length }
+            ]}
+          />
+        </Animated.View>
+
+        {duo.twoColumn ? (
+          <AdaptiveSplit
+            primary={discoverBody}
+            secondary={<CandidateResults state={state} />}
+            stackSecondary={false}
+          />
+        ) : discoverBody}
       </ScreenShell>
 
       <PublishModal state={state} />
@@ -233,6 +250,7 @@ function CandidateResults({ state }: { state: DiscoverState }) {
   return (
     <View style={{ gap: spacing.sm, opacity: state.searching ? 0.55 : 1 }}>
       <SelfVisibilityCard player={state.currentPlayer} clubs={state.clubs} />
+      <AdaptiveGrid>
       {state.visibleCandidates.map((candidate, index) => (
         <PlayerCard
           key={candidate.player.id}
@@ -242,6 +260,7 @@ function CandidateResults({ state }: { state: DiscoverState }) {
           index={index}
         />
       ))}
+      </AdaptiveGrid>
       {state.loaded && state.visibleCandidates.length === 0 ? <EmptyRivals query={state.nameQuery} /> : null}
     </View>
   );

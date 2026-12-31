@@ -1,5 +1,6 @@
 import { Platform, StatusBar, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 
 /**
  * Alto seguro superior con fallback Android: algunos OEM (EMUI/Huawei) reportan
@@ -76,7 +77,8 @@ export function useBreakpoint() {
 export function useTabBarScrollPadding(extra = 0) {
   const insets = useSafeAreaInsets();
   const { isWide } = useBreakpoint();
-  if (isWide) return Math.max(32, extra);
+  const duo = useDuoLayout();
+  if (isWide && !duo.twoColumn) return Math.max(32, extra);
   const bottomPad = Math.max(mobileTabBar.minBottomPad, insets.bottom);
   return bottomPad + mobileTabBar.pillHeight + mobileTabBar.contentClearance + extra;
 }

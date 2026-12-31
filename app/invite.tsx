@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Icon } from "@/components/icon";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { LiveBackground } from "@/components/live-visuals";
 import { useAuth } from "@/lib/firebase-auth";
 import { useI18n } from "@/lib/i18n";
@@ -46,13 +47,19 @@ export default function InviteScreen() {
             </Pressable>
           ))}
         </View>
-        <View style={{ alignItems: "center", width: "100%" }}>
-          <Image source={selected.source} resizeMode="contain" style={{ borderColor: `${colors.neon}44`, borderRadius: radii.xl, borderWidth: 1, height: previewHeight, maxWidth: "100%", width: previewWidth }} />
-        </View>
-        <View style={{ gap: spacing.sm }}>
-          <PrimaryButton label={t("invite.message")} icon={<Icon name="send" size={18} color={colors.textOnBrand as string} />} onPress={() => void shareAppInvite(name)} />
-          <PrimaryButton label={`${t("invite.banner")} · ${selected.label}`} variant="outline" icon={<Icon name="globe" size={18} color={colors.neon as string} />} onPress={() => void shareCommunityBanner(name, format)} />
-        </View>
+        <AdaptiveSplit
+          primary={(
+            <View style={{ alignItems: "center", width: "100%" }}>
+              <Image source={selected.source} resizeMode="contain" style={{ borderColor: `${colors.neon}44`, borderRadius: radii.xl, borderWidth: 1, height: previewHeight, maxWidth: "100%", width: previewWidth }} />
+            </View>
+          )}
+          secondary={(
+            <View style={{ gap: spacing.sm }}>
+              <PrimaryButton label={t("invite.message")} icon={<Icon name="send" size={18} color={colors.textOnBrand as string} />} onPress={() => void shareAppInvite(name)} />
+              <PrimaryButton label={`${t("invite.banner")} · ${selected.label}`} variant="outline" icon={<Icon name="globe" size={18} color={colors.neon as string} />} onPress={() => void shareCommunityBanner(name, format)} />
+            </View>
+          )}
+        />
       </ScreenShell>
     </LiveBackground>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert, Linking, Text } from "react-native";
 import { router } from "expo-router";
 import { Card } from "@/components/card";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
 import { useAuth } from "@/lib/firebase-auth";
@@ -46,20 +47,26 @@ export default function DeleteAccountScreen() {
 
   return (
     <ScreenShell bottomInset={32}>
-      <Card pad="lg">
-        <Text selectable style={{ ...typography.title, color: colors.textPrimary, fontSize: 28 }}>{t("delete.title")}</Text>
-        <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("delete.owner")}</Text>
-        <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("delete.body")}</Text>
-        {user && isConfigured ? (
-          <PrimaryButton label={busy ? t("delete.deleting") : t("delete.button")} disabled={busy} variant="outline" onPress={confirmDelete} />
-        ) : (
-          <PrimaryButton label={t("delete.email")} onPress={() => Linking.openURL("mailto:support@puchica.uk?subject=Delete%20MatchPoint%20Tennis%20account")} />
+      <AdaptiveSplit
+        primary={(
+          <Card pad="lg">
+            <Text selectable style={{ ...typography.title, color: colors.textPrimary, fontSize: 28 }}>{t("delete.title")}</Text>
+            <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("delete.owner")}</Text>
+            <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("delete.body")}</Text>
+            {user && isConfigured ? (
+              <PrimaryButton label={busy ? t("delete.deleting") : t("delete.button")} disabled={busy} variant="outline" onPress={confirmDelete} />
+            ) : (
+              <PrimaryButton label={t("delete.email")} onPress={() => Linking.openURL("mailto:support@puchica.uk?subject=Delete%20MatchPoint%20Tennis%20account")} />
+            )}
+          </Card>
         )}
-      </Card>
-      <Card>
-        <Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("delete.supportTitle")}</Text>
-        <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("delete.supportBody")}</Text>
-      </Card>
+        secondary={(
+          <Card>
+            <Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("delete.supportTitle")}</Text>
+            <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("delete.supportBody")}</Text>
+          </Card>
+        )}
+      />
     </ScreenShell>
   );
 }

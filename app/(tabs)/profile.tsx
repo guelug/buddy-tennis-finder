@@ -17,6 +17,7 @@ import { PrimaryButton } from "@/components/primary-button";
 import { Avatar } from "@/components/avatar";
 import { AdPrivacyRow } from "@/components/ad-privacy-row";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { averageReviewSkills, SkillRadar, skillsFromRating } from "@/components/skill-radar";
 import { StarRating } from "@/components/star-rating";
 import { CountUp } from "@/components/count-up";
@@ -311,6 +312,9 @@ function ProfileNative() {
   return (
     <LiveBackground overlay={0.52}>
       <ScreenShell onRefresh={data.refresh}>
+        <AdaptiveSplit
+          primary={(
+            <>
         {/* Identidad */}
         <Animated.View entering={FadeInUp.springify().damping(20)}>
           <GlassPanel>
@@ -391,6 +395,10 @@ function ProfileNative() {
           <ProgressPanel progress={data.progress} t={data.t} />
         </Animated.View>
 
+            </>
+          )}
+          secondary={(
+            <>
         <GroupedList title={data.t("profile.availability.title")}>
           {player.availability.length === 0 ? (
             <GroupedRow
@@ -487,6 +495,9 @@ function ProfileNative() {
           <BrandLockup size="sm" />
           <Text style={{ ...typography.footnote, color: colors.textTertiary }}>{`MP Tennis League App · v${APP_VERSION}`}</Text>
         </View>
+            </>
+          )}
+        />
       </ScreenShell>
     </LiveBackground>
   );

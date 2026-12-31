@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { evenColumnCount, foldAxisFor, resolveDuoLayout } from "../src/lib/duo-layout";
+
+test("el iPhone cerrado conserva el layout compacto aunque el contenedor sea ancho", () => {
+  const layout = resolveDuoLayout({
+    width: 844,
+    height: 390,
+    horizontalSizeClass: "compact",
+    verticalSizeClass: "compact",
+    hingeAvailable: true,
+    divisions: []
+  });
+  assert.equal(layout.pose, "compact");
+  assert.equal(layout.twoColumn, false);
+});
+
+test("el iPhone Duo abierto usa dos columnas por size class regular", () => {
+  const layout = resolveDuoLayout({
+    width: 890,
+    height: 1260,
+    horizontalSizeClass: "regular",
+    verticalSizeClass: "regular",
+    hingeAvailable: true,
+    divisions: [{ x: 430, y: 0, width: 28, height: 1260, active: false }]
+  });
+  assert.equal(layout.pose, "open");
+  assert.equal(layout.twoColumn, true);
+  assert.equal(layout.foldGap, 0);
+});
+
+test("el pliegue vertical activo produce pose libro y reserva el hueco", () => {
+  const layout = resolveDuoLayout({
+    width: 890,
+    height: 1260,
+    horizontalSizeClass: "regular",
+    verticalSizeClass: "regular",
+    hingeAvailable: true,
+    divisions: [{ x: 431, y: 0, width: 30, height: 1260, active: true }]
+  });
+  assert.equal(layout.pose, "book");
+  assert.equal(layout.book, true);
+  assert.equal(layout.foldGap, 30);
+  assert.equal(layout.foldAxis, "vertical");
+});
+
+test("el pliegue horizontal activo produce table-top", () => {
+  const layout = resolveDuoLayout({
+    width: 1260,
+    height: 890,
+    horizontalSizeClass: "regular",
+    verticalSizeClass: "regular",
+    hingeAvailable: true,
+    divisions: [{ x: 0, y: 430, width: 1260, height: 30, active: true }]
+  });
+  assert.equal(layout.pose, "tabletop");
+  assert.equal(layout.tableTop, true);
+  assert.equal(foldAxisFor({ x: 0, y: 430, width: 1260, height: 30, active: true }), "horizontal");
+});
+
+test("el inner display regular activa dos columnas aunque la bisagra aún no haya emitido", () => {
+  const layout = resolveDuoLayout({
+    width: 890,
+    height: 1260,
+    horizontalSizeClass: "regular",
+    verticalSizeClass: "regular",
+    hingeAvailable: false
+  });
+  assert.equal(layout.twoColumn, true);
+  assert.equal(layout.pose, "open");
+});
+
+test("iPad y iPhone sin bisagra no activan el layout Duo", () => {
+  const phone = resolveDuoLayout({
+    width: 430,
+    height: 932,
+    horizontalSizeClass: "compact",
+    verticalSizeClass: "regular",
+    hingeAvailable: false
+  });
+  const pad = resolveDuoLayout({
+    width: 1024,
+    height: 1366,
+    horizontalSizeClass: "regular",
+    verticalSizeClass: "regular",
+    hingeAvailable: false,
+    isPad: true
+  });
+  assert.equal(phone.twoColumn, false);
+  assert.equal(pad.twoColumn, false);
+});
+
+test("las grillas Duo usan un número par de columnas", () => {
+  assert.equal(evenColumnCount(false, 2), 1);
+  assert.equal(evenColumnCount(true, 2), 2);
+  assert.equal(evenColumnCount(true, 3), 4);
+});

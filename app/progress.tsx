@@ -7,6 +7,7 @@ import { LevelProgress, StreakPill } from "@/components/level-progress";
 import { MedalGrid } from "@/components/medal-grid";
 import { ProgressRings, RingLegend } from "@/components/progress-rings";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { WeeklyGoalEditor } from "@/components/weekly-goal-editor";
 import { useAuth } from "@/lib/firebase-auth";
 import { summarizeProgress, nextMilestone } from "@/lib/gamification";
@@ -66,6 +67,9 @@ export default function ProgressScreen() {
   return (
     <LiveBackground overlay={0.52}>
       <ScreenShell keyboardAware={false} onRefresh={refresh}>
+        <AdaptiveSplit
+          primary={(
+            <>
         {/* Anillos de la semana */}
         <Animated.View entering={FadeInUp.springify().damping(20)}>
           <GlassPanel>
@@ -125,7 +129,10 @@ export default function ProgressScreen() {
             <WeeklyGoalEditor goals={goals} onChange={setGoal} onReset={reset} />
           </GlassPanel>
         </Animated.View>
-
+            </>
+          )}
+          secondary={(
+            <>
         {/* Nivel */}
         <Animated.View entering={FadeIn.delay(90).springify()}>
           <GlassPanel>
@@ -188,6 +195,9 @@ export default function ProgressScreen() {
             <MedalGrid medals={medals} />
           </GlassPanel>
         </Animated.View>
+            </>
+          )}
+        />
       </ScreenShell>
     </LiveBackground>
   );

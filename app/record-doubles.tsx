@@ -10,6 +10,7 @@ import { LiveBackground } from "@/components/live-visuals";
 import { LoadingView } from "@/components/loading-view";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { recordDoublesMatch } from "@/lib/app-api";
 import { getClubs, getPlayersForArea, getPlayer, getDoublesRankingResults } from "@/lib/firestore";
 import { suggestedPartnerId } from "@/data/rankings";

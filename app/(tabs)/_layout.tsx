@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/firebase-auth";
 import { getPlayer } from "@/lib/firestore";
 import { useI18n } from "@/lib/i18n";
 import { colors, contentWidth, mobileTabBar, radii, shadows, spacing, statusBarTopInset, typography, useBreakpoint, useThemeMode } from "@/theme";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 
 const inactiveColor = "#5E7266";
 
@@ -199,8 +200,10 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
+  const duo = useDuoLayout();
   const inactive = isLight ? colors.textTertiary : inactiveColor;
   const bottomPadding = Math.max(mobileTabBar.minBottomPad, insets.bottom);
+  const foldGap = duo.book ? Math.max(duo.foldGap, 28) : 0;
 
   // La opción `tabBarHideOnKeyboard` no llega al tab bar custom (el
   // BottomTabView bundeleado de expo-router no la aplica a barras propias), y
@@ -254,7 +257,7 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
       <TabBarGlassSurface isLight={isLight}>
         <View style={{ alignItems: "center", flexDirection: "row", height: "100%", paddingHorizontal: spacing.xs }}>
           {NAV_ITEMS.slice(0, 2).map((item) => <MobileTabItem key={item.name} item={item} state={state} navigation={navigation} inactive={inactive} label={item.name === "index" && coachOnly ? t("nav.coachAd") : t(item.labelKey)} />)}
-          <View pointerEvents="none" style={{ width: mobileTabBar.ballSize + 12 }} />
+          <View pointerEvents="none" style={{ width: duo.book ? foldGap : mobileTabBar.ballSize + 12 }} />
           {NAV_ITEMS.slice(2).map((item) => <MobileTabItem key={item.name} item={item} state={state} navigation={navigation} inactive={inactive} label={t(item.labelKey)} />)}
         </View>
       </TabBarGlassSurface>
@@ -263,6 +266,7 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
         bottomOffset={bottomPadding + Math.max(0, (mobileTabBar.pillHeight - mobileTabBar.ballSize) / 2 + 6)}
         focused={state.routes[state.index]?.name === "home"}
         onPress={() => navigation.navigate("home")}
+        book={duo.book}
       />
     </Animated.View>
   );
@@ -332,7 +336,7 @@ function MobileTabItem({ item, state, navigation, inactive, label }: { item: (ty
   );
 }
 
-function CenterBallButton({ focused, onPress, bottomOffset }: { focused: boolean; onPress: () => void; bottomOffset: number }) {
+function CenterBallButton({ focused, onPress, bottomOffset, book = false }: { focused: boolean; onPress: () => void; bottomOffset: number; book?: boolean }) {
   const pressed = useSharedValue(0);
   const spin = useSharedValue(0);
   const ballMotionStyle = useAnimatedStyle(() => ({
@@ -352,7 +356,8 @@ function CenterBallButton({ focused, onPress, bottomOffset }: { focused: boolean
       onPressOut={() => { pressed.value = withTiming(0, { duration: 130 }); }}
       style={{
         alignItems: "center",
-        alignSelf: "center",
+        alignSelf: book ? "flex-start" : "center",
+        marginLeft: book ? spacing.xl : 0,
         backgroundColor: colors.surface,
         borderColor: focused ? `${colors.neon}AA` : `${colors.neon}44`,
         borderRadius: 999,
