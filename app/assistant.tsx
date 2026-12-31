@@ -142,7 +142,7 @@ export default function AssistantScreen() {
       >
         <View style={{ flex: 1, flexDirection: duo.twoColumn && !duo.tableTop ? "row" : "column" }}>
         {duo.twoColumn ? (
-          <View style={{ gap: spacing.md, padding: spacing.base, paddingBottom: duo.tableTop ? Math.max(duo.foldGap, spacing.md) : spacing.base, width: duo.tableTop ? "100%" : "38%" }}>
+          <View style={{ gap: spacing.md, padding: spacing.base, paddingBottom: duo.tableTop ? Math.max(duo.foldGap, spacing.md) : spacing.base, width: duo.tableTop ? "100%" : duo.book && duo.fold ? duo.fold.x : "38%" }}>
             <Animated.View entering={FadeInUp} style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.xl, borderWidth: 1, gap: spacing.sm, padding: spacing.lg }}>
               <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
                 <MatchBuddyAvatar size={48} />
@@ -169,6 +169,8 @@ export default function AssistantScreen() {
             </View>
           </View>
         ) : null}
+        {duo.book ? <View style={{ width: Math.max(duo.foldGap, spacing.md) }} /> : null}
+        {duo.tableTop ? <View style={{ height: Math.max(duo.foldGap, spacing.md) }} /> : null}
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
@@ -247,6 +249,7 @@ export default function AssistantScreen() {
           flexDirection: "row",
           gap: spacing.sm,
           paddingHorizontal: spacing.md,
+          paddingLeft: duo.book && duo.fold ? duo.fold.x + duo.fold.width : spacing.md,
           paddingTop: spacing.md,
           paddingBottom: spacing.md + insets.bottom
         }}>

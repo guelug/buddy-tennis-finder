@@ -325,7 +325,9 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
   const { isLight } = useThemeMode();
   const { t, lang } = useI18n();
   const { height } = useWindowDimensions();
-  const tallCard = desktop && height >= 760;
+  const duo = useDuoLayout();
+  const tallCard = desktop && height >= 760 && !duo.tableTop;
+  const tableTopCard = duo.tableTop;
   const heroBg = isLight ? courtImageLight : courtImageDark;
   if (!proposal || !club) {
     return (
@@ -338,9 +340,9 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
           style={{
             backgroundColor: isLight ? "rgba(255,255,255,.62)" : "rgba(4,10,6,.70)",
             gap: spacing.md,
-            minHeight: tallCard ? 360 : 210,
+            minHeight: tableTopCard ? 168 : tallCard ? 360 : 210,
             justifyContent: "flex-end",
-            padding: tallCard ? spacing.xxl : spacing.lg
+            padding: tableTopCard ? spacing.md : tallCard ? spacing.xxl : spacing.lg
           }}
         >
           <Text style={{ ...broadcast.jersey, color: colors.neon, fontWeight: "900", letterSpacing: 2 }}>
@@ -350,8 +352,8 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
             style={{
               ...(tallCard ? broadcast.hero : typography.title),
               color: isLight ? colors.textPrimary : "#fff",
-              fontSize: tallCard ? 42 : 28,
-              lineHeight: tallCard ? 44 : 32
+              fontSize: tableTopCard ? 24 : tallCard ? 42 : 28,
+              lineHeight: tableTopCard ? 28 : tallCard ? 44 : 32
             }}
           >
             {t("home.nextMatch.emptyTitle")}
