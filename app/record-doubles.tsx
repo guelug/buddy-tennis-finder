@@ -189,8 +189,8 @@ export default function RecordDoublesScreen() {
     <LiveBackground overlay={0.58}>
       <ScreenShell width={duo.twoColumn ? "wide" : "base"}>
         <Animated.View entering={FadeInUp} style={{ gap: spacing.md }}>
-          <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("doubles.title")}</Text>
-          <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.subtitle")}</Text>
+          <Text style={{ ...typography.headline, color: colors.textPrimary, maxWidth: duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.xl - 8) : undefined }}>{t("doubles.title")}</Text>
+          <Text style={{ ...typography.footnote, color: colors.textSecondary, maxWidth: duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.xl - 8) : undefined }}>{t("doubles.subtitle")}</Text>
 
         <AdaptiveSplit
           primary={duo.tableTop ? partnerCard : <>{partnerCard}{rivalsCard}</>}

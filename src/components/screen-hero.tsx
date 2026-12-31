@@ -52,87 +52,150 @@ export function ScreenHero({ hint, stats, bleed = spacing.base, rally = true }: 
     duo.book && duo.fold && hostFrame.width > 0
       ? bookColumnMetrics(hostFrame.x, hostFrame.width, duo.fold)
       : null;
+  const court = isLight ? heroCourtLight : heroCourtDark;
+  const wash = isLight ? "rgba(244,247,241,.34)" : "rgba(2,7,4,.08)";
+  const paneChrome = {
+    backgroundColor: isLight ? "#EEF2E7" : colors.courtDeep,
+    borderBottomLeftRadius: radii.xl,
+    borderBottomRightRadius: radii.xl,
+    borderColor: `${colors.neon}1F`,
+    borderCurve: "continuous" as const,
+    borderTopWidth: 0,
+    borderWidth: 1,
+    boxShadow: shadows.subtle,
+    overflow: "hidden" as const
+  };
+  const statsBlock = stats && stats.length > 0 ? (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+      {stats.map((stat, index) => (
+        <Animated.View
+          entering={FadeInUp.delay(120 + index * 60).springify().damping(18)}
+          key={stat.label}
+          style={{
+            backgroundColor: isLight ? "rgba(255,255,255,.86)" : "rgba(2,8,5,.68)",
+            borderColor: isLight ? "rgba(68,101,45,.18)" : `${colors.neon}2E`,
+            borderCurve: "continuous",
+            borderRadius: radii.md,
+            borderWidth: 1,
+            flexGrow: 1,
+            flexBasis: splitHero ? 120 : 0,
+            gap: 2,
+            minWidth: 108,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm
+          }}
+        >
+          <Text
+            style={{
+              ...typography.metric,
+              color: colors.neon,
+              fontSize: 22,
+              fontVariant: ["tabular-nums"]
+            }}
+          >
+            {stat.value}
+          </Text>
+          <Text style={{ ...typography.footnote, color: secondary, fontWeight: "600" }}>
+            {stat.label}
+          </Text>
+        </Animated.View>
+      ))}
+    </View>
+  ) : null;
+  const rallyBlock = rally ? (
+    <Animated.View entering={FadeIn.delay(180).duration(400)} style={{ alignItems: "center", justifyContent: "center", minWidth: 100 }}>
+      <View style={{ backgroundColor: isLight ? "rgba(255,255,255,.50)" : "rgba(2,8,5,.44)", borderColor: `${colors.neon}33`, borderRadius: radii.lg, borderWidth: 1, overflow: "hidden" }}>
+        <CourtRally size={duo.tableTop ? 72 : 96} duration={3000} />
+      </View>
+    </Animated.View>
+  ) : null;
+
+  if (duo.book) {
+    return (
+      <Animated.View entering={FadeInUp.springify().damping(20)} style={{ marginHorizontal: -bleed }}>
+        <View
+          ref={hostRef}
+          onLayout={measureHost}
+          style={{ flexDirection: "row", minHeight: 146 }}
+        >
+          <ImageBackground
+            source={court}
+            resizeMode="cover"
+            style={{
+              ...paneChrome,
+              paddingBottom: spacing.lg,
+              paddingHorizontal: bleed,
+              paddingTop: spacing.lg,
+              width: bookMetrics ? bookMetrics.leftWidth : "46%"
+            }}
+          >
+            <View pointerEvents="none" style={{ backgroundColor: wash, bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }} />
+            <View style={{ gap: spacing.md, minWidth: 0 }}>
+              {hint ? (
+                <Text style={{ ...typography.body, color: secondary, fontSize: 15, lineHeight: 20 }}>
+                  {hint}
+                </Text>
+              ) : null}
+              {statsBlock}
+            </View>
+          </ImageBackground>
+          <View style={{ width: bookMetrics ? bookMetrics.gap : heroGap }} />
+          <ImageBackground
+            source={court}
+            resizeMode="cover"
+            style={{
+              ...paneChrome,
+              alignItems: "center",
+              flex: bookMetrics ? 0 : 1,
+              justifyContent: "center",
+              paddingBottom: spacing.lg,
+              paddingHorizontal: bleed,
+              paddingTop: spacing.lg,
+              width: bookMetrics ? bookMetrics.rightWidth : undefined
+            }}
+          >
+            <View pointerEvents="none" style={{ backgroundColor: wash, bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }} />
+            {rallyBlock}
+          </ImageBackground>
+        </View>
+      </Animated.View>
+    );
+  }
+
   return (
     <Animated.View
       entering={FadeInUp.springify().damping(20)}
       style={{
-        backgroundColor: isLight ? "#EEF2E7" : colors.courtDeep,
-        borderBottomLeftRadius: radii.xl,
-        borderBottomRightRadius: radii.xl,
-        borderColor: `${colors.neon}1F`,
-        borderWidth: 1,
-        borderTopWidth: 0,
-        borderCurve: "continuous",
-        marginHorizontal: -bleed,
-        overflow: "hidden",
-        boxShadow: shadows.subtle
+        ...paneChrome,
+        marginHorizontal: -bleed
       }}
     >
       <ImageBackground
-        source={isLight ? heroCourtLight : heroCourtDark}
+        source={court}
         resizeMode="cover"
         style={{ paddingBottom: spacing.lg, paddingHorizontal: bleed, paddingTop: spacing.lg }}
       >
-      <View pointerEvents="none" style={{ backgroundColor: isLight ? "rgba(244,247,241,.34)" : "rgba(2,7,4,.08)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }} />
+      <View pointerEvents="none" style={{ backgroundColor: wash, bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }} />
       <View
         ref={hostRef}
         onLayout={measureHost}
-        style={{ alignItems: "center", flexDirection: "row", gap: bookMetrics ? 0 : splitHero ? heroGap : spacing.md, minHeight: duo.tableTop ? 88 : 146 }}
+        style={{ alignItems: "center", flexDirection: "row", gap: splitHero ? heroGap : spacing.md, minHeight: duo.tableTop ? 88 : 146 }}
       >
         {/* Columna de contenido */}
-        <View style={{ flex: bookMetrics ? 0 : 1, gap: spacing.md, minWidth: 0, maxWidth: splitHero && !bookMetrics ? "50%" : undefined, width: bookMetrics ? bookMetrics.leftWidth : undefined }}>
+        <View style={{ flex: 1, gap: spacing.md, minWidth: 0, maxWidth: splitHero ? "50%" : undefined }}>
           {hint ? (
             <Text style={{ ...typography.body, color: secondary, fontSize: 15, lineHeight: 20, maxWidth: 270 }}>
               {hint}
             </Text>
           ) : null}
-          {stats && stats.length > 0 ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-              {stats.map((stat, index) => (
-                <Animated.View
-                  entering={FadeInUp.delay(120 + index * 60).springify().damping(18)}
-                  key={stat.label}
-                  style={{
-                    backgroundColor: isLight ? "rgba(255,255,255,.86)" : "rgba(2,8,5,.68)",
-                    borderColor: isLight ? "rgba(68,101,45,.18)" : `${colors.neon}2E`,
-                    borderCurve: "continuous",
-                    borderRadius: radii.md,
-                    borderWidth: 1,
-                    flexGrow: 1,
-                    flexBasis: splitHero ? 120 : 0,
-                    gap: 2,
-                    minWidth: 108,
-                    paddingHorizontal: spacing.md,
-                    paddingVertical: spacing.sm
-                  }}
-                >
-                  <Text
-                    style={{
-                      ...typography.metric,
-                      color: colors.neon,
-                      fontSize: 22,
-                      fontVariant: ["tabular-nums"]
-                    }}
-                  >
-                    {stat.value}
-                  </Text>
-                  <Text style={{ ...typography.footnote, color: secondary, fontWeight: "600" }}>
-                    {stat.label}
-                  </Text>
-                </Animated.View>
-              ))}
-            </View>
-          ) : null}
+          {statsBlock}
         </View>
 
         {/* Peloteo en vivo: devuelve la acción y explica visualmente el producto. */}
-        {bookMetrics ? <View style={{ width: bookMetrics.gap }} /> : null}
         {rally ? (
-          <Animated.View entering={FadeIn.delay(180).duration(400)} style={{ alignItems: "center", flex: bookMetrics ? 0 : splitHero ? 1 : undefined, justifyContent: "center", minWidth: 100, width: bookMetrics ? bookMetrics.rightWidth : undefined }}>
-            <View style={{ backgroundColor: isLight ? "rgba(255,255,255,.50)" : "rgba(2,8,5,.44)", borderColor: `${colors.neon}33`, borderRadius: radii.lg, borderWidth: 1, overflow: "hidden" }}>
-              <CourtRally size={duo.tableTop ? 72 : 96} duration={3000} />
-            </View>
-          </Animated.View>
+          <View style={{ alignItems: "center", flex: splitHero ? 1 : undefined, justifyContent: "center", minWidth: 100 }}>
+            {rallyBlock}
+          </View>
         ) : null}
       </View>
       </ImageBackground>

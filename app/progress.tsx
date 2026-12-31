@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Text, View, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
 import { Icon, type IconName } from "@/components/icon";
 import { GlassPanel, LiveBackground } from "@/components/live-visuals";
@@ -55,6 +55,9 @@ export default function ProgressScreen() {
     await getMatchRooms(playerId, { fresh: true }).then(setRooms).catch(() => {});
   };
   const duo = useDuoLayout();
+  const window = useWindowDimensions();
+  // Open portrait columns are too narrow for a 150 pt ring beside the legend.
+  const stackRings = duo.twoColumn && !duo.book && !duo.tableTop && window.width < 760;
 
   if (rooms === null) {
     return (
@@ -83,10 +86,10 @@ export default function ProgressScreen() {
         {/* Anillos de la semana */}
         <Animated.View entering={FadeInUp.springify().damping(20)}>
           <GlassPanel>
-            <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.lg }}>
+            <View style={{ alignItems: stackRings ? "flex-start" : "center", flexDirection: stackRings ? "column" : "row", gap: spacing.lg }}>
               <ProgressRings
                 rings={week.rings}
-                size={150}
+                size={stackRings ? 128 : 150}
                 center={
                   <View style={{ alignItems: "center" }}>
                     <Text style={{ ...broadcast.stat, color: colors.textPrimary, fontSize: 26 }}>
@@ -98,7 +101,7 @@ export default function ProgressScreen() {
                   </View>
                 }
               />
-              <View style={{ flex: 1, gap: spacing.sm }}>
+              <View style={{ flex: stackRings ? undefined : 1, gap: spacing.sm, width: stackRings ? "100%" : undefined }}>
                 <Text style={{ ...broadcast.jersey, color: colors.textSecondary, fontSize: 10, letterSpacing: 1.4 }}>
                   {t("progress.week.kicker")}
                 </Text>

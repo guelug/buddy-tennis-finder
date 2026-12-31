@@ -494,7 +494,7 @@ export default function LoginScreen() {
   // -------------------------------------------------------------------------
   if (splitLogin) {
     const bookPane = duo.book && duo.fold ? Math.max(280, duo.fold.x - 8) : undefined;
-    const tableTopBrand = duo.tableTop && duo.fold ? Math.max(220, duo.fold.y) : undefined;
+    const tableTopBrand = duo.tableTop && duo.fold ? Math.max(220, duo.fold.y - 12) : undefined;
     // LiveBackground defaults to width/minWidth 100%. Keep every split pane on a
     // pixel width: switching from "100%" to a number leaves the brand pane full
     // bleed after table-top unfolds, and the sign-in column collapses.
