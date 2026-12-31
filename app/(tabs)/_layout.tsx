@@ -384,7 +384,7 @@ function CenterBallButton({ focused, onPress, bottomOffset, book = false, foldGa
         borderColor: focused ? `${colors.neon}AA` : `${colors.neon}44`,
         borderRadius: 999,
         borderWidth: 1,
-        bottom: book ? bottomOffset + 40 : bottomOffset,
+        bottom: bottomOffset,
         boxShadow: focused ? "0 6px 18px rgba(198,241,53,0.22)" : shadows.floating,
         height: book ? 56 : mobileTabBar.ballSize,
         justifyContent: "center",

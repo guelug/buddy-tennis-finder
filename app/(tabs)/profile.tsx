@@ -446,7 +446,7 @@ function ProfileNative() {
                 hint={data.skillSummary.count > 0 ? data.t("profile.skills.hintReviews").replace("{count}", String(data.skillSummary.count)) : data.hasSelfSkills ? data.t("profile.skills.hintSelf") : data.t("profile.skills.hintRating")}
               />
               {data.skillSummary.count === 0 ? <RatingBasedSkillsNotice selfAssessed={data.hasSelfSkills} /> : null}
-              <SkillRadar skills={data.skillSummary.skills} size={220} provisional={data.skillSummary.count === 0} />
+              <SkillRadar skills={data.skillSummary.skills} size={duo.tableTop ? 148 : 220} provisional={data.skillSummary.count === 0} />
             </GlassPanel>
             <GlassPanel>
               <PanelTitle icon="star" title={data.t("profile.reputation.title")} hint={data.t("profile.reputation.hint")} />

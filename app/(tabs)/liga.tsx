@@ -343,6 +343,7 @@ function CompetitionSection({ mode, division, onDivisionChange, userLevel, city 
 function PublicLeaguePanel({ userLevel, city }: { userLevel: Division; city?: string }) {
   const { t } = useI18n();
   const { user, isConfigured } = useAuth();
+  const duo = useDuoLayout();
   const league = publicLeagueForDivision(userLevel, city);
   // Los perfiles inscritos antes de separar las ligas por ciudad guardaron el
   // id sin sufijo; se aceptan ambos para no perder esas inscripciones.
@@ -405,7 +406,9 @@ function PublicLeaguePanel({ userLevel, city }: { userLevel: Division; city?: st
         <DivisionBadge division={userLevel} size={26} active />
       </View>
       <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 22, marginTop: 4 }}>{league.name}</Text>
-      <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("ranking.publicLeague.body")}</Text>
+      {duo.tableTop ? null : (
+        <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("ranking.publicLeague.body")}</Text>
+      )}
       <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
         {joined ? (
           <PrimaryButton
@@ -422,6 +425,9 @@ function PublicLeaguePanel({ userLevel, city }: { userLevel: Division; city?: st
           icon={joined ? <Icon name="check-badge" size={16} color={colors.court as string} /> : undefined}
         />
       </View>
+      {duo.tableTop ? (
+        <Text style={{ ...typography.footnote, color: colors.textSecondary, marginTop: spacing.sm }}>{t("ranking.publicLeague.body")}</Text>
+      ) : null}
       {joined ? (
         <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs, marginTop: spacing.xs }}>
           <Icon name="check-badge" size={14} color={colors.neon as string} />
