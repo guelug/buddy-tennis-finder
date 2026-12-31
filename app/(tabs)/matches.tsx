@@ -104,6 +104,7 @@ function MatchesNative() {
   return (
     <LiveBackground source={bgMatchControl} lightSource={bgMatchControlLight} overlay={0.4}>
       <ScreenShell onRefresh={state.refresh}>
+        {duo.tableTop ? null : (
         <Animated.View entering={FadeIn.springify().damping(20)}>
           <ScreenHero
             bleed={heroBleed}
@@ -114,6 +115,7 @@ function MatchesNative() {
             ]}
           />
         </Animated.View>
+        )}
 
         <AdaptiveSplit
           primary={(

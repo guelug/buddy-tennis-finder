@@ -25,9 +25,11 @@ export default function InviteScreen() {
   const duo = useDuoLayout();
   const [format, setFormat] = useState<CommunityShareFormat>("story");
   const selected = FORMATS.find((item) => item.id === format) ?? FORMATS[0];
-  const previewCap = duo.tableTop && duo.fold ? Math.max(140, duo.fold.y - 300) : height * 0.46;
-  const previewWidth = Math.min(width - spacing.base * 2, selected.ratio < 1 ? previewCap * selected.ratio : 440);
-  const previewHeight = previewWidth / selected.ratio;
+  // Table-top keeps the banner above the fold. Title and format chips end
+  // near y=324, so the preview height is the remaining space above the hinge.
+  const previewCap = duo.tableTop && duo.fold ? Math.max(96, duo.fold.y - 348) : height * 0.46;
+  const previewWidth = Math.min(width - spacing.base * 2, selected.ratio < 1 ? previewCap * selected.ratio : Math.min(440, previewCap));
+  const previewHeight = Math.min(previewWidth / selected.ratio, previewCap);
   const name = user?.displayName?.split(" ")[0] || t("invite.fallbackName");
   return (
     <LiveBackground overlay={0.48}>

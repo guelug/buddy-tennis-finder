@@ -77,7 +77,7 @@ export function ScreenHero({ hint, stats, bleed = spacing.base, rally = true }: 
       <View
         ref={hostRef}
         onLayout={measureHost}
-        style={{ alignItems: "center", flexDirection: "row", gap: bookMetrics ? 0 : splitHero ? heroGap : spacing.md, minHeight: duo.tableTop ? 112 : 146 }}
+        style={{ alignItems: "center", flexDirection: "row", gap: bookMetrics ? 0 : splitHero ? heroGap : spacing.md, minHeight: duo.tableTop ? 88 : 146 }}
       >
         {/* Columna de contenido */}
         <View style={{ flex: bookMetrics ? 0 : 1, gap: spacing.md, minWidth: 0, maxWidth: splitHero && !bookMetrics ? "50%" : undefined, width: bookMetrics ? bookMetrics.leftWidth : undefined }}>
