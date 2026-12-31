@@ -55,7 +55,7 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
       const placed = tableTopPrimaryPlacement(naturalY, height, fold);
       tableLeadRef.current = placed.lead;
       setTableLead(placed.lead);
-      setTableSpacer(Math.max(layout.foldGap, spacing.md, placed.spacer));
+      setTableSpacer(Math.max(layout.foldGap, spacing.md, placed.spacer) + 12);
     });
   }, [layout.fold, layout.foldGap, layout.tableTop]);
 

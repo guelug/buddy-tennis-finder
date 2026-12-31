@@ -77,9 +77,11 @@ export function ConceptHero({ kicker, title, body, metrics, chips, centerLabel =
           <Text style={{ ...broadcast.hero, color: "#FFFFFF", fontSize: tableTop ? 28 : 40, lineHeight: tableTop ? 32 : 48, paddingTop: 2 }}>
             {title}
           </Text>
-          <Text style={{ ...typography.body, color: "rgba(255,255,255,0.72)", maxWidth: 620 }} numberOfLines={tableTop ? 2 : undefined}>
+          {tableTop ? null : (
+          <Text style={{ ...typography.body, color: "rgba(255,255,255,0.72)", maxWidth: 620 }}>
             {body}
           </Text>
+          )}
         </View>
 
         {tableTop ? null : (
@@ -171,6 +173,7 @@ export function ConceptHero({ kicker, title, body, metrics, chips, centerLabel =
         ))}
       </View>
 
+      {tableTop ? null : (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         {chips.map((chip) => (
           <View
@@ -195,6 +198,7 @@ export function ConceptHero({ kicker, title, body, metrics, chips, centerLabel =
           </View>
         ))}
       </View>
+      )}
     </Animated.View>
   );
 }

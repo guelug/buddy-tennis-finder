@@ -654,7 +654,7 @@ function LigaContent({
     </>
   );
 
-  const rankingLead = (
+  const rankingHero = (
     <>
       {modeNav}
       <ConceptHero
@@ -675,7 +675,11 @@ function LigaContent({
           { icon: "zap", label: t("ranking.status"), value: t("ranking.statusProvisional") }
         ]}
       />
+    </>
+  );
 
+  const rankingLeadRest = (
+    <>
       <DivisionSelector division={division} onChange={onDivisionChange} />
 
       {scopeSelector}
@@ -729,10 +733,14 @@ function LigaContent({
   return (
     <View style={{ gap: spacing.lg }}>
       {duo.twoColumn ? (
-        <AdaptiveSplit primary={rankingLead} secondary={rankingBoard} />
+        <AdaptiveSplit
+          primary={duo.tableTop ? rankingHero : <>{rankingHero}{rankingLeadRest}</>}
+          secondary={duo.tableTop ? <>{rankingLeadRest}{rankingBoard}</> : rankingBoard}
+        />
       ) : (
         <>
-          {rankingLead}
+          {rankingHero}
+          {rankingLeadRest}
           {rankingBoard}
         </>
       )}

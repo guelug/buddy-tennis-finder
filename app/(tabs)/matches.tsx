@@ -119,14 +119,18 @@ function MatchesNative() {
           primary={(
             <>
               <MatchOpsHero state={state} />
-              <TeamSeekingSection state={state} />
-              {state.actionCount > 0 ? (
+              {duo.tableTop ? null : <TeamSeekingSection state={state} />}
+              {!duo.tableTop && state.actionCount > 0 ? (
                 <ActionBanner count={state.actionCount} onPress={() => state.setFilter("results")} />
               ) : null}
             </>
           )}
           secondary={(
             <>
+              {duo.tableTop ? <TeamSeekingSection state={state} /> : null}
+              {duo.tableTop && state.actionCount > 0 ? (
+                <ActionBanner count={state.actionCount} onPress={() => state.setFilter("results")} />
+              ) : null}
               <Animated.View entering={FadeIn.delay(60).springify()}>
                 <SegmentedTabs<MatchFilter>
                   value={state.filter}

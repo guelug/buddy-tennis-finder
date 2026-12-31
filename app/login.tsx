@@ -503,9 +503,12 @@ export default function LoginScreen() {
           overlay={isLight ? 0.32 : 0.46}
           style={{
             flex: duo.tableTop || duo.book ? 0 : 1.15,
+            flexGrow: duo.tableTop || duo.book ? 0 : 1.15,
             height: tableTopBrand,
+            maxHeight: tableTopBrand,
+            minHeight: tableTopBrand ?? 0,
             minWidth: 0,
-            width: bookPane ?? "auto",
+            width: bookPane ?? "100%",
             justifyContent: "center",
             overflow: "hidden",
             padding: duo.tableTop ? spacing.lg : spacing.xxxl
@@ -540,20 +543,21 @@ export default function LoginScreen() {
           </Animated.View>
         </LiveBackground>
 
-        <View
+        <ScrollView
           style={{
             flex: 1,
             minWidth: duo.twoColumn ? 0 : 420,
-            width: duo.book && duo.fold ? Math.max(280, viewportWidth - (duo.fold.x + duo.fold.width)) : undefined,
+            width: duo.book && duo.fold ? Math.max(280, viewportWidth - (duo.fold.x + duo.fold.width)) : undefined
+          }}
+          contentContainerStyle={{
             alignItems: "center",
+            flexGrow: 1,
             justifyContent: "center",
-            padding: duo.tableTop ? spacing.lg : spacing.xxl,
-            position: "relative",
-            zIndex: 2
+            padding: duo.tableTop ? spacing.md : spacing.xxl
           }}
         >
           {loginCard}
-        </View>
+        </ScrollView>
       </View>
     );
   }

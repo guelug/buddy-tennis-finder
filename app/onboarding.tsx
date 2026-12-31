@@ -405,7 +405,9 @@ export default function OnboardingScreen() {
     >
       <View style={{ width: "100%", maxWidth: duo.twoColumn ? contentWidth.wide : contentWidth.narrow + 80, gap: spacing.lg }}>
         <BrandBadge />
-        <StepProgress current={step} total={QUESTIONS.length} />
+        <View style={{ alignSelf: duo.book ? "flex-start" : "stretch", width: duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.base * 2) : "100%" }}>
+          <StepProgress current={step} total={QUESTIONS.length} />
+        </View>
 
         <AdaptiveSplit
           primary={(
