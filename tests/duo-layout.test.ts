@@ -143,8 +143,12 @@ test("table-top mueve un bloque compacto fuera del pliegue", () => {
   assert.ok(fitsAbove.spacer >= 40);
 
   const pushedBelow = tableTopPrimaryPlacement(320, 180, fold);
-  assert.equal(pushedBelow.lead, 175.5);
+  assert.equal(pushedBelow.lead, 187.5);
   assert.equal(pushedBelow.spacer, 40);
+
+  const flushOnFold = tableTopPrimaryPlacement(494.7, 54, fold);
+  assert.ok(Math.abs(flushOnFold.lead - 12.8) < 0.01);
+  assert.equal(flushOnFold.spacer, 40);
 
   const tall = tableTopPrimaryPlacement(200, 500, fold);
   assert.equal(tall.lead, 0);

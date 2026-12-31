@@ -120,26 +120,36 @@ export function tableTopPrimaryPlacement(
 ): { lead: number; spacer: number } {
   const foldTop = fold.y;
   const foldBottom = fold.y + fold.height;
-  const minGap = Math.max(fold.height, 12);
-  if (naturalY < foldTop && naturalY + height > foldTop) {
-    const roomAbove = foldTop - naturalY;
+  const clearance = 12;
+  const minGap = Math.max(fold.height, clearance);
+  const clearBelow = foldBottom + clearance;
+  // A control that starts inside the fold, or sits flush on its lower edge,
+  // moves fully into the lower pane.
+  if (naturalY >= foldTop && naturalY < clearBelow) {
+    return {
+      lead: clearBelow - naturalY,
+      spacer: minGap
+    };
+  }
+  if (naturalY < foldTop && naturalY + height > foldTop - clearance) {
+    const roomAbove = foldTop - clearance - naturalY;
     if (height <= roomAbove) {
       return {
         lead: 0,
-        spacer: Math.max(minGap, foldBottom - (naturalY + height))
+        spacer: Math.max(minGap, clearBelow - (naturalY + height))
       };
     }
     const roomBelow = Math.max(0, foldTop * 2 - foldBottom);
     if (height <= roomBelow) {
       return {
-        lead: Math.max(0, foldBottom - naturalY),
+        lead: Math.max(0, clearBelow - naturalY),
         spacer: minGap
       };
     }
   }
   return {
     lead: 0,
-    spacer: Math.max(minGap, foldBottom - (naturalY + height))
+    spacer: Math.max(minGap, clearBelow - (naturalY + height))
   };
 }
 

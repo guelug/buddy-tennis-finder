@@ -15,6 +15,8 @@ import { useDuoLayout } from "@/lib/duo-layout-context";
 import { recordDoublesMatch } from "@/lib/app-api";
 import { getClubs, getPlayersForArea, getPlayer, getDoublesRankingResults } from "@/lib/firestore";
 import { suggestedPartnerId } from "@/data/rankings";
+import { currentPlayer, players as seedPlayers } from "@/data/seed";
+import { isFirebaseConfigured } from "@/../firebase.config";
 import { useAuth } from "@/lib/firebase-auth";
 import { useI18n } from "@/lib/i18n";
 import { colors, radii, spacing, typography } from "@/theme";
@@ -56,9 +58,22 @@ export default function RecordDoublesScreen() {
   useEffect(() => {
     let active = true;
     const uid = user?.uid;
-    if (!uid) return;
     (async () => {
       try {
+        // Demo mode has no signed-in uid. Load the local sample roster so the
+        // form can render instead of staying on the loading screen.
+        if (!uid) {
+          if (!isFirebaseConfigured) {
+            const clubList = await getClubs();
+            if (!active) return;
+            setMe(currentPlayer);
+            setClubs(clubList);
+            setPeople(seedPlayers.filter((item) => item.id !== currentPlayer.id));
+            setClubId(currentPlayer.clubIds[0] ?? clubList[0]?.id ?? "");
+            return;
+          }
+          throw new Error(t("doubles.error.noProfile"));
+        }
         const profile = await getPlayer(uid);
         if (!profile) throw new Error(t("doubles.error.noProfile"));
         const [clubList, directory, history] = await Promise.all([
