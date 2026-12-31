@@ -33,6 +33,7 @@ function toLocalDateInput(date: Date) {
  */
 export default function RecordDoublesScreen() {
   const { user } = useAuth();
+  const duo = useDuoLayout();
   const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -145,7 +146,7 @@ export default function RecordDoublesScreen() {
 
   return (
     <LiveBackground overlay={0.58}>
-      <ScreenShell>
+      <ScreenShell width={duo.twoColumn ? "wide" : "base"}>
         <Animated.View entering={FadeInUp} style={{ gap: spacing.md }}>
           <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("doubles.title")}</Text>
           <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.subtitle")}</Text>
