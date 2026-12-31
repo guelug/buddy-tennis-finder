@@ -36,7 +36,7 @@ export default function CoachDetailScreen() {
   }, [params.id, user?.uid]);
 
   if (loading) return <LoadingView />;
-  if (!ad) return <LiveBackground overlay={0.5}><ScreenShell><Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("coach.unavailable")}</Text></ScreenShell></LiveBackground>;
+  if (!ad) return <LiveBackground treatment="quiet" overlay={0.5}><ScreenShell><Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("coach.unavailable")}</Text></ScreenShell></LiveBackground>;
 
   const reveal = async () => {
     if (!player) return;
@@ -52,7 +52,7 @@ export default function CoachDetailScreen() {
 
   const ownAd = ad.ownerId === user?.uid;
   return (
-    <LiveBackground overlay={0.48}>
+    <LiveBackground treatment="quiet" overlay={0.48}>
       <ScreenShell width="wide">
         <AdaptiveSplit
           primary={(

@@ -152,7 +152,13 @@ final class DuoLayoutProbeView: UIView {
       "hingeAvailable": hingeAvailable,
       "hingeStatus": hingeStatus,
       "divisions": reservedRegionPayload(kind: divisionKind()),
-      "occlusions": reservedRegionPayload(kind: occlusionKind())
+      "occlusions": reservedRegionPayload(kind: occlusionKind()),
+      "safeArea": [
+        "top": safeAreaInsets.top,
+        "left": safeAreaInsets.left,
+        "bottom": safeAreaInsets.bottom,
+        "right": safeAreaInsets.right
+      ]
     ]
   }
 

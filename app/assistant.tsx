@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import Animated, { FadeInUp } from "react-native-reanimated";
@@ -17,7 +18,7 @@ import {
   type AssistantAction,
   type AssistantContext
 } from "@/lib/matchpoint-assistant";
-import { colors, radii, spacing, typography } from "@/theme";
+import { colors, radii, spacing, typography, useContentInsets } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 
 type Message = { id: string; role: "assistant" | "user"; text: string; actions?: AssistantAction[] };
@@ -36,28 +37,29 @@ export default function AssistantScreen() {
   const { buddy } = useMatchBuddy();
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
+  const contentInsets = useContentInsets();
   const duo = useDuoLayout();
   const { height: windowHeight } = useWindowDimensions();
-  const tableTopPane = duo.tableTop
-    ? Math.max(180, (duo.fold?.y ?? windowHeight / 2) - (insets.top + 52) - 8)
-    : undefined;
   const scrollRef = useRef<ScrollView>(null);
   const conversationHost = useRef<View>(null);
-  const [tableTopLead, setTableTopLead] = useState(0);
+  const [tableTopPane, setTableTopPane] = useState<number | undefined>(undefined);
+  const [tableTopSpacer, setTableTopSpacer] = useState(0);
+  const [conversationHeight, setConversationHeight] = useState(0);
+  const [composerHeight, setComposerHeight] = useState(88);
   const [context, setContext] = useState<AssistantContext | null>(null);
 
-  const clearConversationFold = () => {
+  const layoutConversationFold = () => {
     if (!duo.tableTop || !duo.fold) {
-      setTableTopLead(0);
+      setTableTopPane(undefined);
+      setTableTopSpacer(0);
       return;
     }
     const fold = duo.fold;
     conversationHost.current?.measureInWindow((_x, y) => {
-      const clearBelow = fold.y + fold.height + 12;
-      setTableTopLead((current) => {
-        const next = Math.max(0, clearBelow - y);
-        return Math.abs(current - next) < 1 ? current : next;
-      });
+      const pane = Math.max(160, fold.y - 20 - y);
+      const spacer = Math.max(fold.height, 16) + Math.max(0, fold.y + fold.height + 16 - (y + pane));
+      setTableTopPane((current) => (current != null && Math.abs(current - pane) < 1 ? current : pane));
+      setTableTopSpacer((current) => (Math.abs(current - spacer) < 1 ? current : spacer));
     });
   };
 
@@ -65,7 +67,7 @@ export default function AssistantScreen() {
     ? `${duo.fold.x}:${duo.fold.y}:${duo.fold.width}:${duo.fold.height}:${duo.fold.active}`
     : "";
   useEffect(() => {
-    clearConversationFold();
+    layoutConversationFold();
   }, [duo.tableTop, foldKey, windowHeight]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
@@ -139,7 +141,7 @@ export default function AssistantScreen() {
 
   if (loadError) {
     return (
-      <LiveBackground overlay={0.58}>
+      <LiveBackground overlay={0.58} treatment="quiet">
         <View style={{ alignItems: "center", flex: 1, gap: spacing.md, justifyContent: "center", padding: spacing.xl }}>
           <Icon name="close" size={28} color={colors.warning as string} />
           <Text style={{ ...typography.body, color: colors.textSecondary, textAlign: "center" }}>{loadError}</Text>
@@ -155,7 +157,7 @@ export default function AssistantScreen() {
   }
   if (!context) return <LoadingView />;
   return (
-    <LiveBackground overlay={0.58}>
+    <LiveBackground overlay={0.58} treatment="quiet">
       {/*
         En Android el sistema ya encoge la ventana (windowSoftInputMode
         adjustResize), así que KeyboardAvoidingView sobra y solo estorba. En
@@ -168,9 +170,9 @@ export default function AssistantScreen() {
         keyboardVerticalOffset={Platform.OS === "ios" ? insets.top + 44 : 0}
         style={{ flex: 1 }}
       >
-        <View style={{ flex: 1, flexDirection: duo.twoColumn && !duo.tableTop ? "row" : "column" }}>
-        {duo.twoColumn ? (
-          <View style={{ gap: spacing.md, height: tableTopPane, overflow: "hidden", padding: spacing.base, paddingBottom: duo.tableTop ? Math.max(duo.foldGap, spacing.md) : spacing.base, width: duo.tableTop ? "100%" : duo.book && duo.fold ? Math.max(240, duo.fold.x - 8) : "38%" }}>
+        <View style={{ flex: 1, flexDirection: duo.twoColumn && !duo.tableTop ? "row" : "column", paddingTop: 8 }}>
+        {duo.twoColumn && !duo.tableTop ? (
+          <View style={{ gap: spacing.md, overflow: "hidden", padding: spacing.base, width: duo.book && duo.fold ? Math.max(240, duo.fold.x - 8) : "38%" }}>
             <Animated.View entering={FadeInUp} style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.xl, borderWidth: 1, gap: spacing.sm, padding: spacing.lg }}>
               <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
                 <MatchBuddyAvatar size={48} />
@@ -198,18 +200,30 @@ export default function AssistantScreen() {
           </View>
         ) : null}
         {duo.book ? <View style={{ width: Math.max(duo.foldGap, spacing.md) }} /> : null}
-        {duo.tableTop ? <View style={{ height: Math.max(duo.foldGap, spacing.md) }} /> : null}
-        <View ref={conversationHost} onLayout={clearConversationFold} style={{ flex: 1, minWidth: 0, paddingTop: duo.tableTop ? tableTopLead : 0 }}>
+        <View
+          ref={conversationHost}
+          onLayout={(event) => {
+            const next = event.nativeEvent.layout.height;
+            setConversationHeight((current) => (Math.abs(current - next) < 1 ? current : next));
+            layoutConversationFold();
+          }}
+          style={{ flex: 1, flexDirection: "column", minHeight: 0, minWidth: 0, overflow: "hidden", paddingRight: Math.max(contentInsets.right, spacing.sm), paddingLeft: Math.max(contentInsets.left, spacing.sm) }}
+        >
+        <View style={{ flex: duo.tableTop ? 0 : 1, height: duo.tableTop ? tableTopPane : undefined, minHeight: 0, overflow: "hidden" }}>
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
-          contentInsetAdjustmentBehavior="automatic"
+          contentInsetAdjustmentBehavior="never"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
-          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
-          contentContainerStyle={{ gap: spacing.md, padding: spacing.base, paddingBottom: spacing.lg }}
+          onContentSizeChange={() => {
+            if (messages.some((message) => message.role === "user")) {
+              scrollRef.current?.scrollToEnd({ animated: false });
+            }
+          }}
+          contentContainerStyle={{ gap: spacing.md, padding: spacing.base, paddingTop: spacing.lg, paddingBottom: composerHeight + spacing.md }}
         >
-          {duo.twoColumn ? null : (
+          {duo.twoColumn && !duo.tableTop ? null : (
             <>
           <Animated.View entering={FadeInUp} style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.xl, borderWidth: 1, gap: spacing.sm, padding: spacing.lg }}>
             <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
@@ -222,6 +236,7 @@ export default function AssistantScreen() {
             <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("assistant.disclaimer")}</Text>
           </Animated.View>
 
+          {duo.tableTop ? null : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {SUGGESTION_KEYS.map((key) => (
               <Pressable
@@ -236,6 +251,7 @@ export default function AssistantScreen() {
               </Pressable>
             ))}
           </View>
+          )}
             </>
           )}
 
@@ -263,21 +279,51 @@ export default function AssistantScreen() {
           ))}
           {sending ? <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("assistant.thinking")}</Text> : null}
         </ScrollView>
+        </View>
 
         {/*
           Antes iba en position:absolute, fuera del flujo: el teclado la tapaba
           y no se veía lo que se escribía. Dentro de la columna de conversación
           queda en el panel derecho en libro y bajo el pliegue en table-top.
         */}
-        <View style={{
+        {duo.tableTop ? <View style={{ height: tableTopSpacer }} /> : null}
+        {duo.tableTop ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingBottom: composerHeight, paddingHorizontal: spacing.base, paddingTop: spacing.sm }}>
+            {SUGGESTION_KEYS.map((key) => (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                disabled={sending}
+                accessibilityState={{ disabled: sending }}
+                onPress={() => void send(t(key))}
+                style={{ backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.pill, borderWidth: 1, minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md }}
+              >
+                <Text style={{ ...typography.footnote, color: colors.textPrimary }}>{t(key)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <BlurView
+          intensity={48}
+          tint="systemChromeMaterial"
+          onLayout={(event) => {
+            const next = event.nativeEvent.layout.height;
+            setComposerHeight((current) => (Math.abs(current - next) < 1 ? current : next));
+          }}
+          style={{
           alignItems: "center",
-          backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
+          bottom: 0,
           flexDirection: "row",
           gap: spacing.sm,
+          left: 0,
+          overflow: "hidden",
           paddingHorizontal: spacing.md,
           paddingTop: spacing.md,
+          position: "absolute",
+          right: 0,
+          zIndex: 20,
           paddingBottom: spacing.md + insets.bottom
         }}>
           <TextInput
@@ -289,7 +335,7 @@ export default function AssistantScreen() {
             placeholderTextColor={colors.textTertiary}
             returnKeyType="send"
             maxLength={2000}
-            style={{ ...typography.body, backgroundColor: colors.background, borderColor: colors.border, borderRadius: radii.pill, borderWidth: 1, color: colors.textPrimary, flex: 1, minHeight: 48, paddingHorizontal: spacing.md }}
+            style={{ ...typography.body, backgroundColor: "transparent", borderColor: colors.border, borderRadius: radii.pill, borderWidth: 1, color: colors.textPrimary, flex: 1, minHeight: 48, paddingHorizontal: spacing.md }}
           />
           <Pressable
             accessibilityLabel={t("assistant.send")}
@@ -299,7 +345,7 @@ export default function AssistantScreen() {
           >
             <Icon name="send" size={20} color={input.trim() ? (colors.onAccentFill as string) : (colors.textTertiary as string)} />
           </Pressable>
-        </View>
+        </BlurView>
         </View>
         </View>
       </KeyboardAvoidingView>

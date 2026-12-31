@@ -1,8 +1,10 @@
 import * as React from "react";
 import { ImageBackground, Platform, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { BlurView } from "expo-blur";
 import { Card } from "@/components/card";
 import { CourtRally } from "@/components/court-rally";
 import { ProductFeatureIcon, type ProductFeatureIconName } from "@/components/icons/product-feature-icons";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { broadcast, colors, radii, shadows, spacing, typography, useBreakpoint, useThemeMode } from "@/theme";
 
 export const liveHeroDark = require("@/../assets/generated/tennis-live-hero.webp");
@@ -29,6 +31,8 @@ type LiveBackgroundProps = React.PropsWithChildren<{
   lightOverlay?: number;
   source?: number;
   style?: ViewStyle;
+  /** Hero keeps the court photo. Quiet dims it so data cards stay readable. */
+  treatment?: "hero" | "quiet";
 }>;
 
 export function LiveBackground({
@@ -38,35 +42,51 @@ export function LiveBackground({
   lightOverlay,
   overlay,
   source,
-  style
+  style,
+  treatment = "hero"
 }: LiveBackgroundProps) {
   const { isLight } = useThemeMode();
   const { height: viewportHeight } = useWindowDimensions();
+  const duo = useDuoLayout();
   const effectiveLight = light ?? isLight;
-  const effectiveOverlay = effectiveLight
-    ? lightOverlay ?? Math.max(overlay ?? 0.42, 0.62)
-    : overlay ?? 0.58;
+  const quiet = treatment === "quiet";
+  const paneHeight = style && typeof style.height === "number" ? style.height : undefined;
+  const tableTopHero = !quiet && !paneHeight && duo.tableTop && duo.fold ? Math.max(160, duo.fold.y - 8) : undefined;
+  const effectiveOverlay = quiet
+    ? (effectiveLight ? 0.9 : 0.88)
+    : effectiveLight
+      ? lightOverlay ?? Math.max(overlay ?? 0.42, 0.62)
+      : overlay ?? 0.58;
   const backgroundSource = effectiveLight ? (lightSource ?? liveHeroLight) : (source ?? liveHeroDark);
 
   const vignette = effectiveLight
     ? "radial-gradient(120% 90% at 50% 38%, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.08) 55%, rgba(255,255,255,0) 100%)"
     : "radial-gradient(125% 95% at 50% 40%, rgba(2,5,3,0.62) 0%, rgba(2,5,3,0.30) 50%, rgba(2,5,3,0) 100%)";
 
-  return (
+  const background = (
     <ImageBackground
       source={backgroundSource}
       resizeMode="cover"
       style={[
         {
           alignSelf: "stretch",
-          flex: 1,
-          minHeight: Platform.OS === "web" ? viewportHeight : "100%",
+          flex: tableTopHero ? 0 : 1,
+          height: tableTopHero,
+          minHeight: tableTopHero ?? (Platform.OS === "web" ? viewportHeight : "100%"),
           minWidth: "100%",
           width: "100%"
         },
-        style
+        tableTopHero ? undefined : style
       ]}
     >
+      {quiet && Platform.OS !== "web" ? (
+        <BlurView
+          intensity={effectiveLight ? 42 : 56}
+          tint={effectiveLight ? "light" : "dark"}
+          pointerEvents="none"
+          style={{ bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }}
+        />
+      ) : null}
       <View
         pointerEvents="none"
         style={{
@@ -95,8 +115,29 @@ export function LiveBackground({
             : undefined
         ]}
       />
-      {children}
+      {tableTopHero ? null : children}
     </ImageBackground>
+  );
+
+  if (!tableTopHero) return background;
+
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: effectiveLight ? "#F6F9F3" : colors.background,
+          flex: 1,
+          minHeight: Platform.OS === "web" ? viewportHeight : "100%",
+          width: "100%"
+        },
+        style
+      ]}
+    >
+      <View pointerEvents="none" style={{ height: tableTopHero, left: 0, position: "absolute", right: 0, top: 0 }}>
+        {background}
+      </View>
+      {children}
+    </View>
   );
 }
 
@@ -156,19 +197,16 @@ export function GlassPanel({
   const extraStyle = Array.isArray(style) ? style : [style ?? {}];
   return (
     <Card
-      variant="glass"
+      variant="elevated"
       pad={pad}
       style={[
         {
-          backgroundColor: isLight ? "rgba(255,255,255,0.86)" : "rgba(14,20,15,0.58)",
+          backgroundColor: isLight ? "#FFFFFF" : colors.surface,
           borderColor: isLight ? "rgba(27,55,36,0.14)" : "rgba(234,243,228,0.10)",
           boxShadow: isLight
             ? "0 16px 42px rgba(27,55,36,0.12), 0 2px 8px rgba(27,55,36,0.04)"
             : "0 22px 70px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.04)"
         },
-        ...(Platform.OS === "web"
-          ? [({ backdropFilter: "blur(18px)" } as ViewStyle & { backdropFilter: string })]
-          : []),
         ...extraStyle
       ]}
     >

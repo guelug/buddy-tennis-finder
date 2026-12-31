@@ -52,7 +52,7 @@ export default function PublicLeagueScreen() {
 
   if (!league) {
     return (
-      <LiveBackground source={bgLeaguesLive} lightSource={bgLeaguesLiveLight} overlay={0.45}>
+      <LiveBackground treatment="quiet" source={bgLeaguesLive} lightSource={bgLeaguesLiveLight} overlay={0.45}>
         <ScreenShell topSafe>
           <Card>
             <Text style={{ ...typography.headline, color: colors.textPrimary, textAlign: "center" }}>
@@ -87,7 +87,7 @@ export default function PublicLeagueScreen() {
   };
 
   return (
-    <LiveBackground source={bgLeaguesLive} lightSource={bgLeaguesLiveLight} overlay={0.45}>
+    <LiveBackground treatment="quiet" source={bgLeaguesLive} lightSource={bgLeaguesLiveLight} overlay={0.45}>
       <ScreenShell onRefresh={load} width="wide">
         <AdaptiveSplit
           primary={(

@@ -18,6 +18,7 @@ import { Avatar } from "@/components/avatar";
 import { AdPrivacyRow } from "@/components/ad-privacy-row";
 import { ScreenShell } from "@/components/screen-shell";
 import { AdaptiveSplit } from "@/components/adaptive-split";
+import { TabScreenHeader } from "@/components/tab-screen-header";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 import { averageReviewSkills, SkillRadar, skillsFromRating } from "@/components/skill-radar";
 import { StarRating } from "@/components/star-rating";
@@ -101,7 +102,7 @@ function ProfileWeb() {
   const { player, clubs } = data;
 
   return (
-    <LiveBackground overlay={0.5}>
+    <LiveBackground treatment="quiet" overlay={0.5}>
       <WebShell width="wide">
         <BroadcastHeader
           kicker={data.t("profile.kicker")}
@@ -310,21 +311,22 @@ function ProfileNative() {
   if (data.loading || !data.player) return <ProfileLoading />;
 
   const { player, clubs } = data;
-  const avatarSize = duo.tableTop ? 64 : 92;
+  const avatarSize = duo.tableTop ? 52 : 92;
 
   return (
-    <LiveBackground overlay={0.52}>
+    <LiveBackground treatment="quiet" overlay={0.52}>
+      <TabScreenHeader title={data.t("tabs.myProfile")} />
       <ScreenShell onRefresh={data.refresh}>
         <AdaptiveSplit
           primary={(
             <>
         {/* Identidad */}
         <Animated.View entering={FadeInUp.springify().damping(20)}>
-          <GlassPanel>
-            <View style={{ alignItems: "center", gap: spacing.sm }}>
+          <GlassPanel pad={duo.tableTop ? "md" : "lg"}>
+            <View style={{ alignItems: "center", gap: duo.tableTop ? spacing.xs : spacing.sm }}>
               <NeonAvatar name={player.name} photoURL={player.photoURL} size={avatarSize} />
               <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
-                <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 24 }}>{player.name}</Text>
+                <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: duo.tableTop ? 22 : 24 }}>{player.name}</Text>
                 {player.verified ? <Icon name="check-badge" size={18} color={colors.hardCourt as string} /> : null}
               </View>
               {player.clubIds.length > 0 ? (
@@ -393,7 +395,11 @@ function ProfileNative() {
             <SkillRadar skills={data.skillSummary.skills} size={252} provisional={data.skillSummary.count === 0} />
           </GlassPanel>
         </Animated.View>
+        </>
+        )}
 
+        {duo.tableTop ? null : (
+        <>
         {/* Reputación */}
         <Animated.View entering={FadeIn.delay(140).springify()}>
           <GlassPanel>
@@ -446,7 +452,7 @@ function ProfileNative() {
                 hint={data.skillSummary.count > 0 ? data.t("profile.skills.hintReviews").replace("{count}", String(data.skillSummary.count)) : data.hasSelfSkills ? data.t("profile.skills.hintSelf") : data.t("profile.skills.hintRating")}
               />
               {data.skillSummary.count === 0 ? <RatingBasedSkillsNotice selfAssessed={data.hasSelfSkills} /> : null}
-              <SkillRadar skills={data.skillSummary.skills} size={duo.tableTop ? 148 : 220} provisional={data.skillSummary.count === 0} />
+              <SkillRadar skills={data.skillSummary.skills} size={112} provisional={data.skillSummary.count === 0} />
             </GlassPanel>
             <GlassPanel>
               <PanelTitle icon="star" title={data.t("profile.reputation.title")} hint={data.t("profile.reputation.hint")} />

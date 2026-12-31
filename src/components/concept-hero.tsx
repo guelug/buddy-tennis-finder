@@ -1,9 +1,7 @@
 import * as React from "react";
 import { Text, View } from "react-native";
 import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
-import { BallBounce } from "@/components/ball-bounce";
 import { Icon, type IconName } from "@/components/icon";
-import { TennisBall } from "@/components/tennis-ball";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 import { broadcast, radii, shadows, spacing, typography, useBreakpoint } from "@/theme";
 
@@ -50,10 +48,10 @@ export function ConceptHero({ kicker, title, body, metrics, chips, centerLabel =
         borderRadius: radii.xl,
         borderWidth: 1,
         boxShadow: shadows.courtGlow,
-        gap: tableTop ? spacing.md : spacing.lg,
-        minHeight: tableTop ? 0 : 310,
+        gap: tableTop || isCompact ? spacing.sm : spacing.lg,
+        minHeight: 0,
         overflow: "hidden",
-        padding: tableTop ? spacing.md : spacing.lg
+        padding: tableTop || isCompact ? spacing.md : spacing.lg
       }}
     >
       <View style={{ bottom: -70, left: -50, opacity: 0.22, position: "absolute" }}>
@@ -74,64 +72,27 @@ export function ConceptHero({ kicker, title, body, metrics, chips, centerLabel =
           <Text style={{ ...broadcast.jersey, color: NEON, fontSize: 12, letterSpacing: 2 }}>
             {kicker}
           </Text>
-          <Text style={{ ...broadcast.hero, color: "#FFFFFF", fontSize: tableTop ? 28 : 40, lineHeight: tableTop ? 32 : 48, paddingTop: 2 }}>
+          <Text style={{ ...broadcast.hero, color: "#FFFFFF", fontSize: isCompact || tableTop ? 28 : 40, lineHeight: isCompact || tableTop ? 32 : 48, paddingTop: 2 }}>
             {title}
           </Text>
-          {tableTop ? null : (
+          {tableTop || isCompact ? null : (
           <Text style={{ ...typography.body, color: "rgba(255,255,255,0.72)", maxWidth: 620 }}>
             {body}
           </Text>
           )}
         </View>
 
-        {tableTop ? null : (
         <View
           style={{
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: isCompact ? 134 : 150,
-            minWidth: isCompact ? 134 : 150
+            alignSelf: stacked ? "flex-start" : "center",
+            backgroundColor: NEON,
+            borderRadius: radii.pill,
+            paddingHorizontal: spacing.md,
+            paddingVertical: 5
           }}
         >
-          <View
-            style={{
-              borderColor: "rgba(198,241,53,0.20)",
-              borderRadius: 86,
-              borderWidth: 1,
-              height: isCompact ? 148 : 172,
-              position: "absolute",
-              width: isCompact ? 148 : 172
-            }}
-          />
-          <View
-            style={{
-              borderColor: "rgba(255,255,255,0.08)",
-              borderRadius: 66,
-              borderWidth: 1,
-              height: isCompact ? 112 : 132,
-              position: "absolute",
-              transform: [{ rotate: "18deg" }],
-              width: isCompact ? 112 : 132
-            }}
-          />
-          <BallBounce delay={120} dropDistance={30}>
-            <TennisBall animated={false} size={isCompact ? 88 : 104} />
-          </BallBounce>
-          <View
-            style={{
-              backgroundColor: NEON,
-              borderRadius: radii.pill,
-              bottom: 2,
-              boxShadow: shadows.spotlightGlow,
-              paddingHorizontal: spacing.md,
-              paddingVertical: 5,
-              position: "absolute"
-            }}
-          >
-            <Text style={{ ...broadcast.jersey, color: INK_ON_NEON, fontSize: 11 }}>{centerLabel}</Text>
-          </View>
+          <Text style={{ ...broadcast.jersey, color: INK_ON_NEON, fontSize: 11 }}>{centerLabel}</Text>
         </View>
-        )}
       </View>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -148,7 +109,7 @@ export function ConceptHero({ kicker, title, body, metrics, chips, centerLabel =
               flexDirection: "row",
               gap: spacing.sm,
               minWidth: 132,
-              padding: spacing.md
+              padding: tableTop ? spacing.sm : spacing.md
             }}
           >
             <View
@@ -165,7 +126,7 @@ export function ConceptHero({ kicker, title, body, metrics, chips, centerLabel =
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ ...broadcast.stat, color: "#FFFFFF" }}>{metric.value}</Text>
-              <Text style={{ ...typography.footnote, color: "rgba(255,255,255,0.55)" }} numberOfLines={1}>
+              <Text style={{ ...typography.footnote, color: "rgba(255,255,255,0.55)" }} numberOfLines={2}>
                 {metric.label}
               </Text>
             </View>

@@ -78,7 +78,7 @@ export default function ProgressScreen() {
   );
 
   return (
-    <LiveBackground overlay={0.52}>
+    <LiveBackground overlay={0.52} treatment="quiet">
       <ScreenShell keyboardAware={false} onRefresh={refresh}>
         <AdaptiveSplit
           primary={(
@@ -92,7 +92,7 @@ export default function ProgressScreen() {
                 size={stackRings ? 128 : 150}
                 center={
                   <View style={{ alignItems: "center" }}>
-                    <Text style={{ ...broadcast.stat, color: colors.textPrimary, fontSize: 26 }}>
+                    <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 26, lineHeight: 30 }}>
                       {week.rings.filter((ring) => ring.closed).length}/3
                     </Text>
                     <Text style={{ ...typography.footnote, color: colors.textTertiary, fontSize: 9 }}>

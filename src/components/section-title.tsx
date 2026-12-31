@@ -22,9 +22,9 @@ export function SectionTitle({ title, actionLabel, onAction, live }: SectionTitl
 
   return (
     <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.sm }}>
-      <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
+      <View style={{ alignItems: "center", flex: 1, flexDirection: "row", gap: spacing.sm, minWidth: 0 }}>
         {live ? <PulseDot /> : null}
-        <Text style={{ ...typography.headline, color: colors.textPrimary, fontSize: 18 }}>{title}</Text>
+        <Text style={{ ...typography.headline, color: colors.textPrimary, flex: 1, flexShrink: 1, fontSize: 18 }}>{title}</Text>
       </View>
       {actionLabel && onAction ? (
         <Pressable

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout, sameDuoSnapshot, tableTopPrimaryPlacement, tableTopSplitClearance } from "../src/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout, sameDuoSnapshot, tableTopPrimaryPlacement, tableTopSplitClearance, trailingStatusReserve } from "../src/lib/duo-layout";
 
 test("el iPhone cerrado conserva el layout compacto aunque el contenedor sea ancho", () => {
   const layout = resolveDuoLayout({
@@ -167,6 +167,13 @@ test("una instantánea nativa repetida no cuenta como cambio de layout", () => {
   };
   assert.equal(sameDuoSnapshot(snapshot, { ...snapshot, divisions: [{ ...snapshot.divisions[0], y: 455.6 }] }), true);
   assert.equal(sameDuoSnapshot(snapshot, { ...snapshot, height: 669, width: 951 }), false);
+});
+
+test("el display exterior cerrado reserva la columna de estado derecha", () => {
+  assert.equal(trailingStatusReserve(466, 678, 0), 76);
+  assert.equal(trailingStatusReserve(466, 678, 62), 76);
+  assert.equal(trailingStatusReserve(669, 951, 0), 0);
+  assert.equal(trailingStatusReserve(669, 951, 20, true), 76);
 });
 
 test("table-top secondary pane starts below the fold", () => {

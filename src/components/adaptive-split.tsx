@@ -1,8 +1,8 @@
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { spacing } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
-import { bookColumnMetrics, evenColumnCount, tableTopSplitClearance } from "@/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount } from "@/lib/duo-layout";
 
 type AdaptiveSplitProps = {
   primary: ReactNode;
@@ -22,9 +22,13 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
   const layout = useDuoLayout();
   const hostRef = useRef<View>(null);
   const primaryRef = useRef<View>(null);
-  const [tableSpacer, setTableSpacer] = useState(Math.max(layout.foldGap, spacing.md));
+  const foldUpperFallback = layout.tableTop && layout.fold ? Math.max(120, layout.fold.y - 56) : 0;
+  const foldSpacerFallback = layout.tableTop && layout.fold
+    ? Math.max(layout.fold.height + 16, spacing.md)
+    : Math.max(layout.foldGap, spacing.md);
+  const [tableSpacer, setTableSpacer] = useState(foldSpacerFallback);
   const [tableLead, setTableLead] = useState(0);
-  const [tableUpperMin, setTableUpperMin] = useState(0);
+  const [tableUpperMin, setTableUpperMin] = useState(foldUpperFallback);
   const tableLeadRef = useRef(0);
   const [hostWidth, setHostWidth] = useState(0);
   const [hostFrame, setHostFrame] = useState<HostFrame>({ x: 0, width: 0 });
@@ -58,13 +62,16 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
       return;
     }
     const fold = layout.fold;
-    primaryRef.current?.measureInWindow((_x, y, _w, height) => {
-      const naturalY = y - tableLeadRef.current;
-      const placed = tableTopSplitClearance(naturalY, height, fold);
-      const spacer = Math.max(layout.foldGap, spacing.md, placed.spacer);
-      tableLeadRef.current = placed.lead;
-      setTableLead((current) => (Math.abs(current - placed.lead) < 0.5 ? current : placed.lead));
-      setTableUpperMin((current) => (Math.abs(current - placed.upperMinHeight) < 0.5 ? current : placed.upperMinHeight));
+    // Look stays in the upper pane. Touch starts below the fold. Pushing a
+    // short primary into the lower half left the top empty.
+    hostRef.current?.measureInWindow((_x, y) => {
+      const hostY = Number.isFinite(y) ? y : 0;
+      const upper = Math.max(120, fold.y - 56 - hostY);
+      const clearBelow = fold.y + fold.height + 36;
+      const spacer = Math.max(layout.foldGap, spacing.md, clearBelow - (hostY + upper));
+      tableLeadRef.current = 0;
+      setTableLead((current) => (current === 0 ? current : 0));
+      setTableUpperMin((current) => (Math.abs(current - upper) < 0.5 ? current : upper));
       setTableSpacer((current) => (Math.abs(current - spacer) < 0.5 ? current : spacer));
     });
   }, [foldKey, layout.fold, layout.foldGap, layout.tableTop]);
@@ -88,13 +95,19 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
   if (layout.tableTop) {
     return (
       <View ref={hostRef} onLayout={measureTableTop} style={{ width: "100%" }}>
-        {tableLead > 0 ? <View style={{ height: tableLead }} /> : null}
-        <View style={{ minHeight: tableUpperMin || undefined, width: "100%" }}>
-          <View ref={primaryRef} onLayout={measureTableTop} style={{ gap: spacing.lg, justifyContent: "flex-start", width: "100%" }}>
-            {primary}
-          </View>
+        <View style={{ height: tableUpperMin || foldUpperFallback || undefined, overflow: "hidden", width: "100%" }}>
+          <ScrollView
+            nestedScrollEnabled
+            showsVerticalScrollIndicator={false}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ flexGrow: 1, gap: spacing.lg, justifyContent: "flex-start", width: "100%" }}
+          >
+            <View ref={primaryRef} onLayout={measureTableTop} style={{ gap: spacing.lg, width: "100%" }}>
+              {primary}
+            </View>
+          </ScrollView>
         </View>
-        <View style={{ height: tableSpacer }} />
+        <View style={{ height: tableSpacer || foldSpacerFallback }} />
         <View style={{ gap: spacing.lg, width: "100%" }}>{secondary}</View>
       </View>
     );

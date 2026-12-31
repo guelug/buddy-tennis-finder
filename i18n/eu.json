@@ -233,7 +233,7 @@
   "ranking.tournament.format": "Planifikatutako formatua · {round}",
   "ranking.tournament.capacity": "{division} · Planifikatutako edukiera: {capacity}",
   "ranking.hero.kicker": "{circuit} · BETA SAILKAPENA",
-  "ranking.hero.title": "{division} sailkapena",
+  "ranking.hero.title": "{division} mailako sailkapena",
   "ranking.hero.body": "{motto}. {proof}. Behin-behineko ordena balorazioan eta erantzun-denboran oinarrituta; balioztatutako emaitzek lehiaketa-historiala aktibatuko dute.",
   "ranking.web.subtitle": "{motto} · {proof}. Behin-behineko ordena balorazioaren eta erantzun-denboraren arabera.",
   "ranking.metric.position": "Zure posizioa",
@@ -1010,5 +1010,6 @@
   "progress.goals.hint.connect": "Aurkari berriak eta iritziak",
   "progress.goals.increase": "Igo helburua",
   "progress.goals.decrease": "Jaitsi helburua",
-  "progress.goals.reset": "Berrezarri gomendatutako balioak"
+  "progress.goals.reset": "Berrezarri gomendatutako balioak",
+  "ranking.topLevel": "Top maila {division}"
 }

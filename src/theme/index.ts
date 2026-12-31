@@ -11,6 +11,7 @@ export {
   useBreakpoint,
   useTabBarScrollPadding,
   useScreenSafePadding,
+  useContentInsets,
   type Breakpoint
 } from "./layout";
 export { usePlatformLayout } from "./platform";

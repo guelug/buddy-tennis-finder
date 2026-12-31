@@ -233,7 +233,7 @@
   "ranking.tournament.format": "予定フォーマット · {round}",
   "ranking.tournament.capacity": "{division} · 予定定員：{capacity}",
   "ranking.hero.kicker": "{circuit} · ベータランキング",
-  "ranking.hero.title": "{division}の順位表",
+  "ranking.hero.title": "レベル{division}の順位表",
   "ranking.hero.body": "{motto}。{proof}。レーティングと応答性に基づく暫定順位です。検証済みの結果が反映されると競技履歴が有効になります。",
   "ranking.web.subtitle": "{motto} · {proof}。レーティングと応答性による暫定順位。",
   "ranking.metric.position": "あなたの順位",
@@ -1010,5 +1010,6 @@
   "progress.goals.hint.connect": "新しい対戦相手とレビュー",
   "progress.goals.increase": "目標を上げる",
   "progress.goals.decrease": "目標を下げる",
-  "progress.goals.reset": "推奨値に戻す"
+  "progress.goals.reset": "推奨値に戻す",
+  "ranking.topLevel": "レベル{division}トップ"
 }

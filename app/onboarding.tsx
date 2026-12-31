@@ -31,7 +31,7 @@ import { skillsFromRating } from "@/components/skill-radar";
 import { useAuth } from "@/lib/firebase-auth";
 import { getClubs, getPlayer, savePlayerProfile } from "@/lib/firestore";
 import { openInWaze } from "@/lib/waze";
-import { colors, contentWidth, spacing, statusBarTopInset, typography, radii, shadows, useThemeMode } from "@/theme";
+import { colors, contentWidth, spacing, statusBarTopInset, typography, radii, shadows, useContentInsets, useThemeMode } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 import { AdaptiveSplit } from "@/components/adaptive-split";
 import { AccountRole, Club, Gender, MatchFormat, PlayerProfileInput, PlayerSkills, SkillLevel } from "@/types";
@@ -148,6 +148,7 @@ export default function OnboardingScreen() {
   const duo = useDuoLayout();
   const compact = width < 560 && !duo.twoColumn;
   const insets = useSafeAreaInsets();
+  const contentInsets = useContentInsets();
   const { isLight } = useThemeMode();
   const { user } = useAuth();
   const { t } = useI18n();
@@ -398,7 +399,8 @@ export default function OnboardingScreen() {
       style={[{ flex: 1 }, Platform.OS === "web" ? ({ overscrollBehaviorY: "contain", touchAction: "pan-y" } as object) : null]}
       contentContainerStyle={{
         paddingTop: topPad,
-        paddingHorizontal: spacing.base,
+        paddingLeft: spacing.base + contentInsets.left,
+        paddingRight: spacing.base + contentInsets.right,
         paddingBottom: bottomPad + 96,
         alignItems: "center"
       }}
@@ -413,9 +415,11 @@ export default function OnboardingScreen() {
           primary={(
         <Animated.View key={`header-${step}`} entering={FadeIn.duration(240)}>
           <View style={{ gap: spacing.sm, paddingHorizontal: spacing.base, marginTop: spacing.sm }}>
+            {isFirstProfile ? null : (
             <Text style={{ ...typography.caption, color: colors.court, textTransform: "uppercase", letterSpacing: 1.4, fontWeight: "800" }}>
-              {isFirstProfile ? t(question.eyebrowKey) : `${t("onboarding.editing")} · ${t(question.eyebrowKey)}`}
+              {t("onboarding.editing")}
             </Text>
+            )}
             <Text style={{ ...typography.largeTitle, color: colors.textPrimary, letterSpacing: -0.2 }}>{t(question.titleKey)}</Text>
             <Text style={{ ...typography.body, color: colors.textSecondary }}>{t(question.subtitleKey)}</Text>
           </View>
@@ -505,7 +509,8 @@ export default function OnboardingScreen() {
               borderTopColor: isLight ? "rgba(27,55,36,0.12)" : colors.borderStrong,
               borderTopWidth: 1,
               paddingBottom: Math.max(insets.bottom, spacing.md),
-              paddingHorizontal: spacing.base,
+              paddingLeft: spacing.base + contentInsets.left,
+              paddingRight: spacing.base + contentInsets.right,
               paddingTop: spacing.md,
               boxShadow: isLight ? "0 -10px 30px rgba(27,55,36,0.08)" : "0 -10px 32px rgba(0,0,0,0.45)"
             },

@@ -138,7 +138,7 @@ export default function CoachAdScreen() {
   const publishedAds = myAds.filter((item) => coachAdLifecycle(item) !== "pending");
 
   return (
-    <LiveBackground overlay={0.5}>
+    <LiveBackground treatment="quiet" overlay={0.5}>
       <ScreenShell width="wide">
         <View style={{ gap: spacing.xs, paddingTop: spacing.md }}>
           <Text style={{ ...typography.caption, color: colors.neon, fontWeight: "900", letterSpacing: 1.5 }}>{t("coachAd.kicker")}</Text>

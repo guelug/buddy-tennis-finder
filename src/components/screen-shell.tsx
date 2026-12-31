@@ -1,6 +1,6 @@
 import { PropsWithChildren, useCallback, useState } from "react";
 import { Platform, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
-import { colors, contentWidth, spacing, useBreakpoint, useScreenSafePadding, useTabBarScrollPadding } from "@/theme";
+import { colors, contentWidth, spacing, useBreakpoint, useContentInsets, useTabBarScrollPadding } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 
 type ShellWidth = keyof typeof contentWidth;
@@ -52,18 +52,20 @@ export function ScreenShell({
   const duo = useDuoLayout();
   const { width: windowWidth } = useWindowDimensions();
   const tabPadding = useTabBarScrollPadding(bottomInset);
-  const safe = useScreenSafePadding();
+  const insets = useContentInsets();
   const canvasWide = isWide || duo.twoColumn;
   const safeBottom = canvasWide && !duo.twoColumn ? Math.max(40, bottomInset || 32) : tabPadding;
-  const horizontalPad = canvasWide ? spacing.xl : spacing.base;
-  // Inner-display camera sits in a top corner. Keep that band clear without
-  // shrinking every row: a side inset would pull book columns off the hinge.
-  const occlusion = duo.twoColumn ? duo.occlusionPadding : { top: 0, right: 0, bottom: 0, left: 0 };
+  const horizontalPad = canvasWide ? spacing.lg : spacing.base;
+  // Status, camera, and the Duo vertical bar reserve the trailing edge in every
+  // pose, including the closed outer display. Book columns still measure the
+  // hinge from the window, so this inset does not pull them across the fold.
+  const padLeft = horizontalPad + insets.left;
+  const padRight = horizontalPad + insets.right;
   const maxWidth = duo.twoColumn ? contentWidth.wide : contentWidth[width];
   // A definite width stops percentage-sized children from stretching the scroll canvas.
   const contentPx = Math.max(
     0,
-    Math.min(maxWidth, windowWidth - horizontalPad * 2)
+    Math.min(maxWidth, windowWidth - padLeft - padRight)
   );
   const [refreshing, setRefreshing] = useState(false);
 
@@ -107,9 +109,10 @@ export function ScreenShell({
         Platform.OS === "web" ? ({ overscrollBehaviorY: "contain", touchAction: "pan-y" } as object) : null
       ]}
       contentContainerStyle={{
-        paddingHorizontal: horizontalPad,
-        paddingTop: (topSafe ? Math.max(safe.top, spacing.sm) + spacing.sm : 0) + occlusion.top,
-        paddingBottom: safeBottom + occlusion.bottom,
+        paddingLeft: padLeft,
+        paddingRight: padRight,
+        paddingTop: topSafe ? Math.max(insets.top, spacing.sm) + spacing.sm : duo.occlusionPadding.top,
+        paddingBottom: safeBottom + duo.occlusionPadding.bottom,
         alignItems: "center"
       }}
     >

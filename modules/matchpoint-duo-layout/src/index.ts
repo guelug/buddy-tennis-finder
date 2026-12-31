@@ -19,6 +19,7 @@ export type DuoNativeSnapshot = {
   hingeStatus: "closed" | "partiallyOpen" | "fullyOpen" | "unknown" | "unavailable";
   divisions: ReservedRegionSnapshot[];
   occlusions: ReservedRegionSnapshot[];
+  safeArea?: { top: number; left: number; bottom: number; right: number };
 };
 
 type MatchPointDuoLayoutModule = {

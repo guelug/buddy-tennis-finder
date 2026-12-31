@@ -233,7 +233,7 @@
   "ranking.tournament.format": "计划赛制 · {round}",
   "ranking.tournament.capacity": "{division} · 计划容量：{capacity}",
   "ranking.hero.kicker": "{circuit} · 测试版排名",
-  "ranking.hero.title": "{division} 排名",
+  "ranking.hero.title": "级别 {division} 排名",
   "ranking.hero.body": "{motto}。{proof}。排名为基于评分和响应速度的临时顺序；经过验证的比赛结果将激活竞技历史记录。",
   "ranking.web.subtitle": "{motto} · {proof}。按评分和响应速度排列的临时顺序。",
   "ranking.metric.position": "你的排名",
@@ -1010,5 +1010,6 @@
   "progress.goals.hint.connect": "新对手与评价",
   "progress.goals.increase": "提高目标",
   "progress.goals.decrease": "降低目标",
-  "progress.goals.reset": "恢复推荐值"
+  "progress.goals.reset": "恢复推荐值",
+  "ranking.topLevel": "级别 {division} 前列"
 }

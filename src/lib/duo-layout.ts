@@ -17,6 +17,7 @@ export type DuoNativeSnapshot = {
   hingeStatus: "closed" | "partiallyOpen" | "fullyOpen" | "unknown" | "unavailable";
   divisions: ReservedRegion[];
   occlusions: ReservedRegion[];
+  safeArea?: { top: number; left: number; bottom: number; right: number };
 };
 
 export type DuoPose = "compact" | "open" | "book" | "tabletop";
@@ -30,6 +31,7 @@ export type DuoLayout = {
   foldAxis: "vertical" | "horizontal" | null;
   fold: ReservedRegion | null;
   occlusionPadding: { top: number; right: number; bottom: number; left: number };
+  safeArea: { top: number; right: number; bottom: number; left: number };
   contentMaxWidth: number | undefined;
   hingeAvailable: boolean;
 };
@@ -68,7 +70,22 @@ export function sameDuoSnapshot(left: DuoNativeSnapshot, right: DuoNativeSnapsho
   }
   return (
     left.divisions.every((region, index) => sameRegion(region, right.divisions[index])) &&
-    left.occlusions.every((region, index) => sameRegion(region, right.occlusions[index]))
+    left.occlusions.every((region, index) => sameRegion(region, right.occlusions[index])) &&
+    sameSafeArea(left.safeArea, right.safeArea)
+  );
+}
+
+function sameSafeArea(
+  left: DuoNativeSnapshot["safeArea"],
+  right: DuoNativeSnapshot["safeArea"]
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return (
+    Math.abs(left.top - right.top) < 0.5 &&
+    Math.abs(left.left - right.left) < 0.5 &&
+    Math.abs(left.bottom - right.bottom) < 0.5 &&
+    Math.abs(left.right - right.right) < 0.5
   );
 }
 
@@ -89,6 +106,7 @@ export function resolveDuoLayout(input: {
   hingeAvailable?: boolean;
   divisions?: ReservedRegion[];
   occlusions?: ReservedRegion[];
+  safeArea?: { top: number; left: number; bottom: number; right: number };
   isPad?: boolean;
 }): DuoLayout {
   const fold = activeDivision(input.divisions ?? []);
@@ -113,6 +131,7 @@ export function resolveDuoLayout(input: {
     foldAxis: twoColumn ? axis : null,
     fold: twoColumn ? fold : null,
     occlusionPadding: occlusionPaddingFor(occlusion, input.width, input.height),
+    safeArea: input.safeArea ?? { top: 0, left: 0, bottom: 0, right: 0 },
     contentMaxWidth: twoColumn ? undefined : 640,
     hingeAvailable: Boolean(input.hingeAvailable)
   };
@@ -132,6 +151,19 @@ function occlusionPaddingFor(
     bottom: bottomGap <= 8 ? bottomGap + region.height : 0,
     left: region.x <= 8 ? region.x + region.width : 0
   };
+}
+
+/** Duo keeps status and the vertical bar on the trailing edge. */
+export function trailingStatusReserve(
+  width: number,
+  height: number,
+  safeRight: number,
+  hingeAvailable = false
+): number {
+  if (safeRight >= 64) return safeRight;
+  if (hingeAvailable) return Math.max(safeRight, 76);
+  const outer = Math.min(width, height) <= 500 && Math.max(width, height) <= 720;
+  return outer ? Math.max(safeRight, 76) : safeRight;
 }
 
 export function evenColumnCount(twoColumn: boolean, preferred = 2): number {

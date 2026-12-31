@@ -16,6 +16,7 @@ import { CountUp } from "@/components/count-up";
 import { LoadingView } from "@/components/loading-view";
 import { ScreenShell } from "@/components/screen-shell";
 import { AdaptiveSplit } from "@/components/adaptive-split";
+import { TabScreenHeader } from "@/components/tab-screen-header";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 import { WebShell } from "@/components/web/web-shell";
 import {
@@ -82,12 +83,14 @@ type RankingScreenProps = {
 
 function LigaNative({ rankings, currentPlayerId, currentLevel, area }: RankingScreenProps) {
   const duo = useDuoLayout();
+  const { t } = useI18n();
   const [division, setDivision] = useState<Division>(currentLevel);
   const [mode, setMode] = useState<CompetitionMode>("individual");
   const background = getCompetitionBackground(mode);
   const content = <LigaContent division={division} onDivisionChange={setDivision} mode={mode} onModeChange={setMode} rankings={rankings} currentPlayerId={currentPlayerId} currentLevel={currentLevel} area={area} />;
   return (
-    <LiveBackground source={background.source} lightSource={background.lightSource} overlay={0.4}>
+    <LiveBackground treatment="quiet" source={background.source} lightSource={background.lightSource} overlay={0.4}>
+      <TabScreenHeader title={t("tabs.ranking")} />
       <ScreenShell width={duo.twoColumn ? "wide" : "base"}>{content}</ScreenShell>
     </LiveBackground>
   );
@@ -98,7 +101,7 @@ function LigaWeb({ rankings, currentPlayerId, currentLevel, area }: RankingScree
   const [mode, setMode] = useState<CompetitionMode>("individual");
   const background = getCompetitionBackground(mode);
   return (
-    <LiveBackground source={background.source} lightSource={background.lightSource} overlay={0.36}>
+    <LiveBackground treatment="quiet" source={background.source} lightSource={background.lightSource} overlay={0.36}>
       <WebShell>
         <LigaContent division={division} onDivisionChange={setDivision} mode={mode} onModeChange={setMode} rankings={rankings} currentPlayerId={currentPlayerId} currentLevel={currentLevel} area={area} />
       </WebShell>
@@ -168,7 +171,7 @@ function useCompetitionRankings() {
 function CompetitionLoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { t } = useI18n();
   return (
-    <LiveBackground source={bgRankingLive} lightSource={bgRankingLiveLight} overlay={0.4}>
+    <LiveBackground treatment="quiet" source={bgRankingLive} lightSource={bgRankingLiveLight} overlay={0.4}>
       <ScreenShell>
         <Card variant="elevated">
           <View style={{ alignItems: "center", gap: spacing.md, paddingVertical: spacing.xl }}>
@@ -195,23 +198,23 @@ function CompetitionModeNav({ mode, onChange }: { mode: CompetitionMode; onChang
   // ("Tournaments", "Turnuvalar"…) y el texto se partía en dos líneas dentro
   // de la píldora. Por debajo de 420 px mostramos solo el texto, en una línea.
   const { width } = useWindowDimensions();
-  const showIcons = width >= 420;
-  const labelSize = showIcons ? 13 : width < 360 ? 10.5 : 12;
+  const duo = useDuoLayout();
+  const wrapTabs = duo.pose === "compact" || duo.tableTop || width < 720;
+  const showIcons = !wrapTabs && width >= 420;
+  const labelSize = wrapTabs ? 13 : showIcons ? 13 : width < 360 ? 10.5 : 12;
   return (
-    <View style={{ backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.pill, borderWidth: 1, flexDirection: "row", gap: 4, padding: 4 }}>
+    <View style={{ backgroundColor: colors.surface, borderColor: colors.border, borderRadius: wrapTabs ? radii.lg : radii.pill, borderWidth: 1, flexDirection: "row", flexWrap: wrapTabs ? "wrap" : "nowrap", gap: 4, padding: 4 }}>
       {items.map((item) => (
         <Pressable
           key={item.id}
           accessibilityRole="button"
           accessibilityState={{ selected: mode === item.id }}
           onPress={() => onChange(item.id)}
-          style={{ alignItems: "center", backgroundColor: mode === item.id ? colors.courtLight : "transparent", borderRadius: radii.pill, flex: 1, flexDirection: "row", gap: showIcons ? spacing.xs : 0, justifyContent: "center", minHeight: 42, minWidth: 0, paddingHorizontal: showIcons ? spacing.sm : 2 }}
+          style={{ alignItems: "center", backgroundColor: mode === item.id ? colors.courtLight : "transparent", borderRadius: radii.pill, flexBasis: wrapTabs ? "46%" : undefined, flexDirection: "row", flexGrow: 1, gap: showIcons ? spacing.xs : 0, justifyContent: "center", minHeight: 42, minWidth: 0, paddingHorizontal: showIcons ? spacing.sm : 8 }}
         >
           {showIcons ? <Icon name={item.icon} size={15} color={(mode === item.id ? colors.neon : colors.textTertiary) as string} /> : null}
           <Text
             numberOfLines={1}
-            adjustsFontSizeToFit={Platform.OS !== "web"}
-            minimumFontScale={0.8}
             style={{ ...typography.caption, color: mode === item.id ? colors.neon : colors.textSecondary, flexShrink: 1, fontSize: labelSize, fontWeight: "800", textAlign: "center" }}
           >
             {item.label}
@@ -308,7 +311,7 @@ function DivisionSelector({ division, onChange }: { division: Division; onChange
   );
 }
 
-function CompetitionSection({ mode, division, onDivisionChange, userLevel, city }: { mode: Exclude<CompetitionMode, "individual">; division: Division; onDivisionChange: (division: Division) => void; userLevel: Division; city?: string }) {
+function CompetitionSection({ mode, division, onDivisionChange, userLevel, city, hideDivisionSelector = false, hidePublicLeague = false }: { mode: Exclude<CompetitionMode, "individual">; division: Division; onDivisionChange: (division: Division) => void; userLevel: Division; city?: string; hideDivisionSelector?: boolean; hidePublicLeague?: boolean }) {
   const { t } = useI18n();
   return (
     <View style={{ gap: spacing.lg }}>
@@ -316,11 +319,11 @@ function CompetitionSection({ mode, division, onDivisionChange, userLevel, city 
         kicker={t("ranking.kicker")}
         title={mode === "teams" ? t("ranking.teams.title") : mode === "leagues" ? t("ranking.leagues.title") : t("ranking.tournaments.title")}
         subtitle={mode === "teams" ? t("ranking.teams.subtitle") : mode === "leagues" ? t("ranking.leagues.subtitle") : t("ranking.tournaments.subtitle")}
-        trailing={<DivisionSelector division={division} onChange={onDivisionChange} />}
+        trailing={hideDivisionSelector ? undefined : <DivisionSelector division={division} onChange={onDivisionChange} />}
       />
       {/* Las ligas públicas SÍ son reales: el jugador puede inscribirse en la de
           su rango. El resto (equipos/torneos) es preview. */}
-      {mode === "leagues" ? <PublicLeaguePanel userLevel={userLevel} city={city} /> : null}
+      {mode === "leagues" && !hidePublicLeague ? <PublicLeaguePanel userLevel={userLevel} city={city} /> : null}
       <Card style={{ backgroundColor: colors.infoBg, borderColor: `${colors.info}44` }}>
         <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.md }}>
           <Icon name="zap" size={20} color={colors.info as string} />
@@ -340,7 +343,7 @@ function CompetitionSection({ mode, division, onDivisionChange, userLevel, city 
  * se persiste en el propio perfil (`publicLeagues`). En modo demo (sin Firebase)
  * el estado es local para poder ver el flujo.
  */
-function PublicLeaguePanel({ userLevel, city }: { userLevel: Division; city?: string }) {
+function PublicLeaguePanel({ userLevel, city, actionOnly = false }: { userLevel: Division; city?: string; actionOnly?: boolean }) {
   const { t } = useI18n();
   const { user, isConfigured } = useAuth();
   const duo = useDuoLayout();
@@ -399,6 +402,29 @@ function PublicLeaguePanel({ userLevel, city }: { userLevel: Division; city?: st
     }
   };
 
+  const joinActions = (
+    <View style={{ gap: spacing.sm, marginTop: actionOnly ? 0 : spacing.sm }}>
+      {joined ? (
+        <PrimaryButton
+          label={t("ranking.publicLeague.view")}
+          onPress={openLeague}
+          icon={<Icon name="trophy" size={16} color={colors.textOnBrand as string} />}
+        />
+      ) : null}
+      <PrimaryButton
+        label={busy ? t("ranking.publicLeague.joining") : joined ? t("ranking.publicLeague.leave") : t("ranking.publicLeague.join")}
+        variant={joined ? "outline" : "solid"}
+        onPress={toggle}
+        disabled={busy}
+        icon={joined ? <Icon name="check-badge" size={16} color={colors.court as string} /> : undefined}
+      />
+    </View>
+  );
+
+  if (actionOnly) {
+    return joinActions;
+  }
+
   return (
     <Card variant="premium" style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, boxShadow: shadows.courtGlow }}>
       <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
@@ -409,25 +435,7 @@ function PublicLeaguePanel({ userLevel, city }: { userLevel: Division; city?: st
       {duo.tableTop ? null : (
         <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("ranking.publicLeague.body")}</Text>
       )}
-      <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-        {joined ? (
-          <PrimaryButton
-            label={t("ranking.publicLeague.view")}
-            onPress={openLeague}
-            icon={<Icon name="trophy" size={16} color={colors.textOnBrand as string} />}
-          />
-        ) : null}
-        <PrimaryButton
-          label={busy ? t("ranking.publicLeague.joining") : joined ? t("ranking.publicLeague.leave") : t("ranking.publicLeague.join")}
-          variant={joined ? "outline" : "solid"}
-          onPress={toggle}
-          disabled={busy}
-          icon={joined ? <Icon name="check-badge" size={16} color={colors.court as string} /> : undefined}
-        />
-      </View>
-      {duo.tableTop ? (
-        <Text style={{ ...typography.footnote, color: colors.textSecondary, marginTop: spacing.sm }}>{t("ranking.publicLeague.body")}</Text>
-      ) : null}
+      {joinActions}
       {joined ? (
         <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs, marginTop: spacing.xs }}>
           <Icon name="check-badge" size={14} color={colors.neon as string} />
@@ -435,7 +443,9 @@ function PublicLeaguePanel({ userLevel, city }: { userLevel: Division; city?: st
         </View>
       ) : null}
       {feedback ? <Text selectable style={{ ...typography.footnote, color: joined ? colors.neon : colors.textSecondary, marginTop: spacing.xs }}>{feedback}</Text> : null}
-      <Text style={{ ...typography.footnote, color: colors.textTertiary, marginTop: spacing.xs }}>{t("ranking.publicLeague.private")}</Text>
+      {duo.tableTop ? null : (
+        <Text style={{ ...typography.footnote, color: colors.textTertiary, marginTop: spacing.xs }}>{t("ranking.publicLeague.private")}</Text>
+      )}
     </Card>
   );
 }
@@ -609,10 +619,35 @@ function LigaContent({
   );
 
   if (mode !== "individual") {
+    const section = (
+      <CompetitionSection
+        mode={mode}
+        division={division}
+        onDivisionChange={onDivisionChange}
+        userLevel={currentLevel}
+        city={area.city}
+        hideDivisionSelector={duo.tableTop}
+        hidePublicLeague={duo.tableTop}
+      />
+    );
+    if (duo.tableTop) {
+      return (
+        <AdaptiveSplit
+          primary={section}
+          secondary={(
+            <>
+              {modeNav}
+              <DivisionSelector division={division} onChange={onDivisionChange} />
+              {mode === "leagues" ? <PublicLeaguePanel actionOnly userLevel={currentLevel} city={area.city} /> : null}
+            </>
+          )}
+        />
+      );
+    }
     return (
       <View style={{ gap: spacing.lg }}>
         {modeNav}
-        <CompetitionSection mode={mode} division={division} onDivisionChange={onDivisionChange} userLevel={currentLevel} city={area.city} />
+        {section}
       </View>
     );
   }
@@ -638,17 +673,23 @@ function LigaContent({
     );
   }
 
-  const rankingBoard = (
+  const rankingPodium = (
     <>
       <SectionTitle title={t("ranking.podium")} />
-      <Podium entries={podium} />
+      <Podium compact={duo.tableTop} entries={podium} />
+    </>
+  );
+
+  const standingRows = duo.tableTop ? entries : rest;
+  const rankingStandings = (
+    <>
       <SectionTitle
         title={t("ranking.fullStandings")}
         actionLabel={t("ranking.findRival")}
         onAction={() => router.push("/")}
       />
-      <Card pad="base" gap="xs" style={{ overflow: "hidden", padding: 0 }}>
-        {rest.map((entry, index) => (
+      <Card pad="base" gap="xs" style={{ overflow: "hidden", padding: 0, width: "100%" }}>
+        {standingRows.map((entry, index) => (
           <RankingRow
             key={entry.playerId}
             entry={entry}
@@ -660,9 +701,16 @@ function LigaContent({
     </>
   );
 
+  const rankingBoard = (
+    <>
+      {rankingPodium}
+      {rankingStandings}
+    </>
+  );
+
   const rankingHero = (
     <>
-      {modeNav}
+      {duo.tableTop ? null : modeNav}
       <ConceptHero
         kicker={t("ranking.hero.kicker").replace("{circuit}", divisionMeta.circuit)}
         title={t("ranking.hero.title").replace("{division}", DIVISION_LABELS[division])}
@@ -684,11 +732,16 @@ function LigaContent({
     </>
   );
 
-  const rankingLeadRest = (
+  const rankingFilters = (
     <>
       <DivisionSelector division={division} onChange={onDivisionChange} />
-
       {scopeSelector}
+    </>
+  );
+
+  const rankingLeadRest = (
+    <>
+      {rankingFilters}
 
       {/* La liga pública del rango se ofrecía solo dentro de la pestaña
           "Ligas" y pasaba desapercibida; aquí es lo primero que se ve. */}
@@ -740,8 +793,8 @@ function LigaContent({
     <View style={{ gap: spacing.lg }}>
       {duo.twoColumn ? (
         <AdaptiveSplit
-          primary={duo.tableTop ? rankingHero : <>{rankingHero}{rankingLeadRest}</>}
-          secondary={duo.tableTop ? <>{rankingLeadRest}{rankingBoard}</> : rankingBoard}
+          primary={duo.tableTop ? rankingStandings : <>{rankingHero}{rankingLeadRest}</>}
+          secondary={duo.tableTop ? <>{modeNav}{rankingFilters}<PublicLeaguePanel actionOnly userLevel={currentLevel} city={area.city} /></> : rankingBoard}
         />
       ) : (
         <>

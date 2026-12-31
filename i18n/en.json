@@ -233,7 +233,7 @@
   "ranking.tournament.format": "Planned format · {round}",
   "ranking.tournament.capacity": "{division} · Planned capacity: {capacity}",
   "ranking.hero.kicker": "{circuit} · BETA RANKING",
-  "ranking.hero.title": "{division} standings",
+  "ranking.hero.title": "Level {division} standings",
   "ranking.hero.body": "{motto}. {proof}. Provisional order based on rating and responsiveness; validated results will activate the competitive history.",
   "ranking.web.subtitle": "{motto} · {proof}. Provisional order by rating and responsiveness.",
   "ranking.metric.position": "Your position",
@@ -1010,5 +1010,6 @@
   "progress.goals.hint.connect": "New rivals and reviews",
   "progress.goals.increase": "Increase goal",
   "progress.goals.decrease": "Decrease goal",
-  "progress.goals.reset": "Reset to recommended values"
+  "progress.goals.reset": "Reset to recommended values",
+  "ranking.topLevel": "Top level {division}"
 }

@@ -22,7 +22,7 @@ export function TopPlayersPreview({ entries, divisionLabel }: TopPlayersPreviewP
 
   return (
     <Animated.View entering={FadeIn.delay(120).springify()}>
-      <SectionTitle title={`Top ${divisionLabel}`} actionLabel={t("tabs.ranking")} onAction={() => router.push("/liga")} />
+      <SectionTitle title={t("ranking.topLevel").replace("{division}", divisionLabel)} actionLabel={t("tabs.ranking")} onAction={() => router.push("/liga")} />
       <Card style={{ overflow: "hidden", padding: 0 }}>
         {top.map((entry, index) => (
           <Animated.View

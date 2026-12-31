@@ -1,6 +1,7 @@
 import { Platform, StatusBar, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDuoLayout } from "@/lib/duo-layout-context";
+import { trailingStatusReserve } from "@/lib/duo-layout";
 
 /**
  * Alto seguro superior con fallback Android: algunos OEM (EMUI/Huawei) reportan
@@ -80,10 +81,31 @@ export function useTabBarScrollPadding(extra = 0) {
   const duo = useDuoLayout();
   const { height } = useWindowDimensions();
   if (isWide && !duo.twoColumn) return Math.max(32, extra);
-  const bottomPad = Math.max(mobileTabBar.minBottomPad, insets.bottom);
-  const shortCanvas = duo.twoColumn && height < 760 ? 28 : 0;
-  const tableTopClearance = duo.tableTop ? 96 : 0;
-  return bottomPad + mobileTabBar.pillHeight + mobileTabBar.contentClearance + shortCanvas + tableTopClearance + extra;
+  // Native tab bar already participates in the safe area. Keep a small gap so
+  // the last control is not flush with the bar, including the Duo vertical bar.
+  const shortCanvas = duo.twoColumn && height < 760 ? 16 : 0;
+  const duoBarClearance = duo.hingeAvailable ? 48 : 0;
+  const tableTopClearance = duo.tableTop ? 196 : 0;
+  return Math.max(24, insets.bottom) + 28 + shortCanvas + duoBarClearance + tableTopClearance + extra;
+}
+
+/** Safe area plus the active camera/status reserved region, in every pose. */
+export function useContentInsets() {
+  const safe = useScreenSafePadding();
+  const duo = useDuoLayout();
+  const window = useWindowDimensions();
+  const nativeRight = duo.safeArea.right;
+  return {
+    top: Math.max(safe.top, duo.safeArea.top, duo.occlusionPadding.top),
+    right: Math.max(
+      safe.right,
+      nativeRight,
+      duo.occlusionPadding.right,
+      trailingStatusReserve(window.width, window.height, Math.max(safe.right, nativeRight), duo.hingeAvailable)
+    ),
+    bottom: Math.max(safe.bottom, duo.safeArea.bottom, duo.occlusionPadding.bottom),
+    left: Math.max(safe.left, duo.safeArea.left, duo.occlusionPadding.left)
+  };
 }
 
 /**

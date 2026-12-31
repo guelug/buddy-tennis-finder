@@ -82,7 +82,7 @@ export default function PublicPlayerProfile() {
   if (loading) return <LoadingView />;
   if (!player) {
     return (
-      <LiveBackground>
+      <LiveBackground treatment="quiet">
         <ScreenShell topSafe bottomInset={16}>
           <BackButton />
           <GlassPanel>
@@ -97,7 +97,7 @@ export default function PublicPlayerProfile() {
 
   const playerClubs = clubs.filter((club) => player.clubIds.includes(club.id));
   return (
-    <LiveBackground overlay={0.54}>
+    <LiveBackground treatment="quiet" overlay={0.54}>
       <ScreenShell width="base" topSafe bottomInset={16}>
         <BackButton />
         {failed ? <GlassPanel>

@@ -1,6 +1,5 @@
 import { PropsWithChildren, useState } from "react";
 import { Pressable, View, type ViewStyle, Platform } from "react-native";
-import { BlurView } from "expo-blur";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -29,7 +28,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
  * Superficie base de la app. Variantes:
  *  - `elevated` (default): fondo sólido, sombra suave, esquinas continuas.
  *  - `plain`: igual fondo, sin sombra (agrupaciones dentro de otra card).
- *  - `glass`: BlurView translúcido con fallback en web.
+ *  - `glass`: opaque content surface. Glass is reserved for system chrome.
  *  - `premium`: fondo dorado suave, borde dorado, glow — para rankings y destacados.
  *  - `interactive`: reacciona al toque con escala y shadow.
  */
@@ -48,48 +47,24 @@ export function Card({ children, variant = "elevated", style, pad = "base", gap 
   };
 
   if (variant === "glass") {
-    const glassStyle = {
-      backgroundColor: isLight
-        ? "rgba(255,255,255,0.82)"
-        : "rgba(14,20,15,0.66)",
-      borderColor: isLight
-        ? "rgba(27,55,36,0.14)"
-        : "rgba(234,243,228,0.10)",
-      boxShadow: isLight
-        ? "0 16px 44px rgba(27,55,36,0.10), 0 2px 8px rgba(27,55,36,0.04)"
-        : "0 22px 70px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04)"
-    };
-    if (Platform.OS === "web") {
-      return (
-        <View
-          style={[
-            baseStyle,
-            glassStyle,
-            { backdropFilter: "blur(18px)" } as ViewStyle & { backdropFilter: string },
-            style
-          ]}
-        >
-          {children}
-        </View>
-      );
-    }
+    // Content cards stay opaque. Liquid Glass is reserved for the tab bar,
+    // toolbar, composer, and back button.
     return (
-      <BlurView
-        intensity={isLight ? 28 : 22}
-        tint={isLight ? "systemChromeMaterialLight" : "systemChromeMaterialDark"}
+      <View
         style={[
           baseStyle,
           {
-            borderColor: glassStyle.borderColor,
-            backgroundColor: isLight
-              ? "rgba(255,255,255,0.62)"
-              : "rgba(14,20,15,0.48)"
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+            boxShadow: isLight
+              ? "0 10px 28px rgba(27,55,36,0.08), 0 2px 8px rgba(27,55,36,0.04)"
+              : shadows.card
           },
           style
         ]}
       >
         {children}
-      </BlurView>
+      </View>
     );
   }
 

@@ -107,59 +107,8 @@ export default function HomeScreen() {
     }
   ];
 
-  return (
-    <LiveBackground overlay={0.58}>
-      <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
-      <ScreenShell width={wideHome ? "wide" : "base"} bottomInset={isWebDesktop ? 64 : 8} onRefresh={loadHome} keyboardAware={false}>
-        <HomeHeader player={player} intro={t("home.tennisIn.subtitle")} isDesktop={isWebDesktop} isLight={isLight} />
-
-        {error ? (
-          <Card style={{ backgroundColor: colors.warningBg, borderColor: `${colors.warning}55` }}>
-            <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.md }}>
-              <Icon name="clock" size={20} color={colors.warning as string} />
-              <Text selectable style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}>{error}</Text>
-              <Pressable accessibilityRole="button" onPress={() => void loadHome()}>
-                <Text style={{ ...typography.caption, color: colors.warning, fontWeight: "900" }}>{t("common.retry").toUpperCase()}</Text>
-              </Pressable>
-            </View>
-          </Card>
-        ) : null}
-
-        {isCoach && coachInterests.some((item) => !item.readAt) ? (
-          <Pressable onPress={() => router.push("/coach-interests" as never)} style={{ alignItems: "center", backgroundColor: colors.goldSoft, borderColor: `${colors.gold}66`, borderRadius: radii.lg, borderWidth: 1, flexDirection: "row", gap: spacing.md, padding: spacing.md }}>
-            <Icon name="users" size={22} color={colors.gold as string} />
-            <View style={{ flex: 1 }}><Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("home.coachInterests.title")}</Text><Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("home.coachInterests.subtitle")}</Text></View>
-            <View style={{ alignItems: "center", backgroundColor: colors.goldFill, borderRadius: 999, height: 28, justifyContent: "center", width: 28 }}><Text style={{ ...typography.caption, color: colors.textOnBall }}>{coachInterests.filter((item) => !item.readAt).length}</Text></View>
-          </Pressable>
-        ) : null}
-
-        {wideHome ? (
-          <AdaptiveSplit
-            primary={<NextMatchCard proposal={nextMatch} club={nextClub} player={player} desktop={wideHome} hideCta={duo.tableTop} />}
-            secondary={isWebDesktop ? <DesktopPulse player={player} proposals={proposals} clubs={clubs} /> : (
-              <>
-                {duo.tableTop && (!nextMatch || !nextClub) ? (
-                  <PrimaryButton label={t("home.nextMatch.cta")} onPress={() => router.push("/")} />
-                ) : null}
-                {duo.tableTop && nextMatch && nextClub ? (
-                  <PrimaryButton label={t("common.directions")} variant="outline" onPress={() => openInWaze(nextClub.latitude, nextClub.longitude, nextClub.name)} />
-                ) : null}
-                {duo.tableTop ? (
-                  <PrimaryButton
-                    label={t("invite.message")}
-                    icon={<Icon name="send" size={17} color={colors.textOnBrand as string} />}
-                    onPress={() => void shareAppInvite(player?.name?.trim() || t("invite.fallbackName"))}
-                  />
-                ) : (
-                  <InviteFriendsCard playerName={player?.name} desktop={wideHome} />
-                )}
-              </>
-            )}
-          />
-        ) : <NextMatchCard proposal={nextMatch} club={nextClub} player={player} />}
-
-        {wideHome && !isWebDesktop ? null : <InviteFriendsCard playerName={player?.name} desktop={isWebDesktop} />}
-
+  const homeLookRest = (
+    <>
         <SectionTitle title={t("home.tennisIn.title").replace("{country}", countryLabel)} subtitle={t("home.tennisIn.subtitle")} />
         <AdaptiveGrid compactGap={spacing.sm}>
           {stories.map((story, index) => <StoryCard key={story.title} {...story} index={index} image={index ? communityImage : tournamentImage} desktop={wideHome} />)}
@@ -256,6 +205,72 @@ export default function HomeScreen() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}><CommunityStat icon="users" value={0} label={t("home.stats.members")} desktop={wideHome} /><CommunityStat icon="calendar-clock" value={proposals.filter((item) => item.status === "accepted").length} label={t("tabs.matches")} desktop={wideHome} /><CommunityStat icon="trophy" value={0} label={t("home.stats.tournaments")} desktop={wideHome} /><CommunityStat icon="building" value={clubs.length} label={t("home.stats.clubs")} desktop={wideHome} /></View>
           )}
         </Card>
+    </>
+  );
+
+  return (
+    <LiveBackground overlay={0.58}>
+      <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+      <ScreenShell width={wideHome ? "wide" : "base"} bottomInset={isWebDesktop ? 64 : 24} onRefresh={loadHome} keyboardAware={false}>
+        {duo.tableTop ? null : <HomeHeader player={player} intro={t("home.tennisIn.subtitle")} isDesktop={isWebDesktop} isLight={isLight} />}
+
+        {error ? (
+          <Card style={{ backgroundColor: colors.warningBg, borderColor: `${colors.warning}55` }}>
+            <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.md }}>
+              <Icon name="clock" size={20} color={colors.warning as string} />
+              <Text selectable style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}>{error}</Text>
+              <Pressable accessibilityRole="button" onPress={() => void loadHome()}>
+                <Text style={{ ...typography.caption, color: colors.warning, fontWeight: "900" }}>{t("common.retry").toUpperCase()}</Text>
+              </Pressable>
+            </View>
+          </Card>
+        ) : null}
+
+        {isCoach && coachInterests.some((item) => !item.readAt) ? (
+          <Pressable onPress={() => router.push("/coach-interests" as never)} style={{ alignItems: "center", backgroundColor: colors.goldSoft, borderColor: `${colors.gold}66`, borderRadius: radii.lg, borderWidth: 1, flexDirection: "row", gap: spacing.md, padding: spacing.md }}>
+            <Icon name="users" size={22} color={colors.gold as string} />
+            <View style={{ flex: 1 }}><Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("home.coachInterests.title")}</Text><Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("home.coachInterests.subtitle")}</Text></View>
+            <View style={{ alignItems: "center", backgroundColor: colors.goldFill, borderRadius: 999, height: 28, justifyContent: "center", width: 28 }}><Text style={{ ...typography.caption, color: colors.textOnBall }}>{coachInterests.filter((item) => !item.readAt).length}</Text></View>
+          </Pressable>
+        ) : null}
+
+        {wideHome ? (
+          <AdaptiveSplit
+            primary={(
+              <>
+                {duo.tableTop ? <HomeHeader player={player} intro={t("home.tennisIn.subtitle")} isDesktop={isWebDesktop} isLight={isLight} /> : null}
+                <NextMatchCard proposal={nextMatch} club={nextClub} player={player} desktop={wideHome} hideCta={duo.tableTop} />
+              </>
+            )}
+            secondary={isWebDesktop ? <DesktopPulse player={player} proposals={proposals} clubs={clubs} /> : (
+              <>
+                {duo.tableTop && (!nextMatch || !nextClub) ? (
+                  <PrimaryButton label={t("home.nextMatch.cta")} onPress={() => router.push("/")} />
+                ) : null}
+                {duo.tableTop && nextMatch && nextClub ? (
+                  <PrimaryButton label={t("common.directions")} variant="outline" onPress={() => openInWaze(nextClub.latitude, nextClub.longitude, nextClub.name)} />
+                ) : null}
+                {duo.tableTop ? (
+                  <Card pad="md" style={{ borderColor: `${colors.neon}44`, gap: spacing.sm, width: "100%" }}>
+                    <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("invite.title")}</Text>
+                    <Text style={{ ...typography.body, color: colors.textSecondary }}>{t("invite.body")}</Text>
+                    <PrimaryButton
+                      label={t("invite.message")}
+                      icon={<Icon name="send" size={17} color={colors.textOnBrand as string} />}
+                      onPress={() => void shareAppInvite(player?.name?.trim() || t("invite.fallbackName"))}
+                    />
+                  </Card>
+                ) : (
+                  <InviteFriendsCard playerName={player?.name} desktop={wideHome} />
+                )}
+              </>
+            )}
+          />
+        ) : <NextMatchCard proposal={nextMatch} club={nextClub} player={player} />}
+
+        {wideHome && !isWebDesktop ? null : <InviteFriendsCard playerName={player?.name} desktop={isWebDesktop} />}
+
+        {duo.tableTop ? null : homeLookRest}
       </ScreenShell>
       </SafeAreaView>
     </LiveBackground>
@@ -282,7 +297,7 @@ function HomeHeader({ player, intro, isDesktop, isLight }: { player: Player | nu
           </Pressable>
         </View>
         <Animated.View entering={FadeInUp.springify().damping(20)} style={{ gap: spacing.xs, maxWidth: bookPane, width: bookPane ? "100%" : undefined }}>
-          <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: duo.tableTop ? 24 : 27 }}>{greeting}, <Text style={{ color: colors.neon }}>{player?.name?.split(" ")[0] ?? t("home.playerFallback")}</Text></Text>
+          <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 27 }}>{greeting}, <Text style={{ color: colors.neon }}>{player?.name?.split(" ")[0] ?? t("home.playerFallback")}</Text></Text>
           <Text style={{ ...typography.body, color: colors.textSecondary }}>{intro}</Text>
         </Animated.View>
       </View>
@@ -369,7 +384,7 @@ function NextMatchCard({ proposal, club, player, desktop = false, hideCta = fals
           style={{
             backgroundColor: isLight ? "rgba(255,255,255,.62)" : "rgba(4,10,6,.70)",
             gap: tableTopCard ? spacing.sm : spacing.md,
-            minHeight: tableTopCard ? 112 : tallCard ? 360 : 210,
+            minHeight: tableTopCard ? 96 : tallCard ? 360 : 168,
             justifyContent: "flex-end",
             padding: tableTopCard ? spacing.sm : tallCard ? spacing.xxl : spacing.lg
           }}
@@ -381,12 +396,13 @@ function NextMatchCard({ proposal, club, player, desktop = false, hideCta = fals
             style={{
               ...(tallCard ? broadcast.hero : typography.title),
               color: isLight ? colors.textPrimary : "#fff",
-              fontSize: tableTopCard ? 22 : tallCard ? 42 : 28,
-              lineHeight: tableTopCard ? 26 : tallCard ? 44 : 32
+              fontSize: tallCard ? 42 : tableTopCard ? 24 : 28,
+              lineHeight: tallCard ? 44 : tableTopCard ? 28 : 32
             }}
           >
             {t("home.nextMatch.emptyTitle")}
           </Text>
+          {tableTopCard ? null : (
           <Text
             style={{
               ...typography.body,
@@ -396,6 +412,7 @@ function NextMatchCard({ proposal, club, player, desktop = false, hideCta = fals
           >
             {t("home.nextMatch.emptySubtitle")}
           </Text>
+          )}
           {hideCta ? null : (
           <View style={{ maxWidth: tallCard ? 260 : undefined }}>
             <PrimaryButton
@@ -478,7 +495,7 @@ function InviteFriendsCard({ playerName, desktop }: { playerName?: string; deskt
   const name = playerName?.trim() || t("invite.fallbackName");
 
   return (
-    <Card pad={desktop ? "xl" : "lg"} style={{ borderColor: `${colors.neon}44`, gap: spacing.sm }}>
+    <Card pad={desktop ? "xl" : "md"} style={{ borderColor: `${colors.neon}44`, gap: spacing.sm }}>
       <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
         <Icon name="users" size={22} color={colors.neon as string} />
         <Text style={{ ...typography.headline, color: colors.textPrimary, flex: 1 }}>{t("invite.title")}</Text>
@@ -497,9 +514,9 @@ function SectionTitle({ title, subtitle, trailing }: { title: string; subtitle: 
   const duo = useDuoLayout();
   const bookPane = duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.xl - 8) : undefined;
   return (
-    <View style={{ gap: 4, marginTop: spacing.md, maxWidth: bookPane, width: bookPane ? "100%" : undefined, zIndex: 0 }}>
+    <View style={{ gap: 4, marginTop: spacing.sm, maxWidth: bookPane, width: bookPane ? "100%" : undefined, zIndex: 0 }}>
       <View style={{ alignItems: "flex-start", flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, justifyContent: "space-between" }}>
-        <Text numberOfLines={2} style={{ ...typography.headline, color: colors.textPrimary, flexGrow: 1, flexShrink: 1, minWidth: bookPane ? 0 : "55%" }}>
+        <Text style={{ ...typography.headline, color: colors.textPrimary, flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
           {title}
         </Text>
         {trailing ? (

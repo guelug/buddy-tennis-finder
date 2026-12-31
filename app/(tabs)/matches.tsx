@@ -11,6 +11,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { bgMatchControl, bgMatchControlLight, BroadcastHeader, GlassPanel, LiveBackground, LiveBallStage } from "@/components/live-visuals";
 import { ScreenShell } from "@/components/screen-shell";
 import { AdaptiveGrid, AdaptiveSplit } from "@/components/adaptive-split";
+import { TabScreenHeader } from "@/components/tab-screen-header";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 import { ScreenHero } from "@/components/screen-hero";
 import { PrimaryButton } from "@/components/primary-button";
@@ -56,7 +57,7 @@ function MatchesWeb() {
   ];
 
   return (
-    <LiveBackground source={bgMatchControl} lightSource={bgMatchControlLight} overlay={0.36}>
+    <LiveBackground treatment="quiet" source={bgMatchControl} lightSource={bgMatchControlLight} overlay={0.36}>
       <WebShell width="wide">
         <MatchControlDashboard state={state} />
 
@@ -102,7 +103,8 @@ function MatchesNative() {
   if (state.error) return <MatchesLoadError message={state.error} onRetry={state.refresh} />;
 
   return (
-    <LiveBackground source={bgMatchControl} lightSource={bgMatchControlLight} overlay={0.4}>
+    <LiveBackground treatment="quiet" source={bgMatchControl} lightSource={bgMatchControlLight} overlay={0.4}>
+      <TabScreenHeader title={t("tabs.matches")} />
       <ScreenShell onRefresh={state.refresh}>
         {duo.tableTop ? null : (
         <Animated.View entering={FadeIn.springify().damping(20)}>
@@ -120,11 +122,28 @@ function MatchesNative() {
         <AdaptiveSplit
           primary={(
             <>
-              <MatchOpsHero state={state} />
-              {duo.tableTop ? null : <TeamSeekingSection state={state} />}
-              {!duo.tableTop && state.actionCount > 0 ? (
-                <ActionBanner count={state.actionCount} onPress={() => state.setFilter("results")} />
+              {duo.tableTop ? (
+                state.filter === "results" || (state.filtered.length === 0 && state.rooms.length > 0) ? (
+                  <RoomsList state={state} columns={1} />
+                ) : state.filtered.length === 0 ? (
+                  <EmptyState filter={state.filter} />
+                ) : (
+                  <AdaptiveGrid>
+                    {state.filtered.map((proposal, index) => (
+                      <MatchRowNative key={proposal.id} proposal={proposal} index={index} state={state} />
+                    ))}
+                  </AdaptiveGrid>
+                )
               ) : null}
+              <MatchOpsHero state={state} />
+              {duo.tableTop ? null : (
+                <>
+                  <TeamSeekingSection state={state} />
+                  {state.actionCount > 0 ? (
+                    <ActionBanner count={state.actionCount} onPress={() => state.setFilter("results")} />
+                  ) : null}
+                </>
+              )}
             </>
           )}
           secondary={(
@@ -146,7 +165,16 @@ function MatchesNative() {
                 />
               </Animated.View>
 
-              {state.filter === "results" ? (
+              {duo.tableTop ? (
+                state.filter === "results" ? (
+                  <PrimaryButton
+                    label={t("doubles.title")}
+                    variant="outline"
+                    icon={<Icon name="users" size={17} color={colors.neon as string} />}
+                    onPress={() => router.push("/record-doubles" as never)}
+                  />
+                ) : null
+              ) : state.filter === "results" ? (
                 <>
                   <PrimaryButton
                     label={t("doubles.title")}
@@ -178,7 +206,7 @@ function MatchesNative() {
 function MatchesLoadError({ message, onRetry }: { message: string; onRetry: () => Promise<void> }) {
   const { t } = useI18n();
   return (
-    <LiveBackground source={bgMatchControl} lightSource={bgMatchControlLight} overlay={0.4}>
+    <LiveBackground treatment="quiet" source={bgMatchControl} lightSource={bgMatchControlLight} overlay={0.4}>
       <ScreenShell>
         <Card variant="elevated">
           <View style={{ alignItems: "center", gap: spacing.md, paddingVertical: spacing.xl }}>

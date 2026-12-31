@@ -233,7 +233,7 @@
   "ranking.tournament.format": "Formato previsto · {round}",
   "ranking.tournament.capacity": "{division} · Capacidad prevista: {capacity}",
   "ranking.hero.kicker": "{circuit} · RANKING BETA",
-  "ranking.hero.title": "Clasificación {division}",
+  "ranking.hero.title": "Clasificación nivel {division}",
   "ranking.hero.body": "{motto}. {proof}. Orde provisional basado en rating e resposta; os resultados validados activarán ou historial competitivo.",
   "ranking.web.subtitle": "{motto} · {proof}. Orde provisional por rating e resposta.",
   "ranking.metric.position": "Tu posición",
@@ -1010,5 +1010,6 @@
   "progress.goals.hint.connect": "Rivais novos e recensións",
   "progress.goals.increase": "Subir obxectivo",
   "progress.goals.decrease": "Baixar obxectivo",
-  "progress.goals.reset": "Restablecer valores recomendados"
+  "progress.goals.reset": "Restablecer valores recomendados",
+  "ranking.topLevel": "Top nivel {division}"
 }

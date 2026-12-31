@@ -20,7 +20,7 @@ export default function CoachInterestsScreen() {
     values.filter((item) => !item.readAt).forEach((item) => void markCoachInterestRead(item.id));
   }) : undefined, [user?.uid]);
   return (
-    <LiveBackground overlay={0.5}>
+    <LiveBackground treatment="quiet" overlay={0.5}>
       <ScreenShell>
         <View style={{ gap: 4, paddingTop: spacing.lg }}>
           <Text style={{ ...typography.caption, color: colors.neon, fontWeight: "900" }}>{t("coach.interests.kicker")}</Text>

@@ -32,8 +32,8 @@ export default function CoachesScreen() {
 
   if (loading) return <LoadingView />;
   return (
-    <LiveBackground overlay={0.5}>
-      <ScreenShell width="wide">
+    <LiveBackground treatment="quiet" overlay={0.5}>
+      <ScreenShell width="wide" bottomInset={48}>
         <AdaptiveSplit
           primary={(
             <ConceptHero

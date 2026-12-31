@@ -15,7 +15,8 @@ const EMPTY_SNAPSHOT: DuoNativeSnapshot = {
   hingeAvailable: false,
   hingeStatus: "unavailable",
   divisions: [],
-  occlusions: []
+  occlusions: [],
+  safeArea: { top: 0, left: 0, bottom: 0, right: 0 }
 };
 
 export function DuoLayoutProvider({ children }: { children: ReactNode }) {
@@ -47,6 +48,7 @@ export function DuoLayoutProvider({ children }: { children: ReactNode }) {
       hingeAvailable: native.hingeAvailable,
       divisions: scaleRegions(native.divisions, native.width, native.height, window.width, window.height),
       occlusions: scaleRegions(native.occlusions, native.width, native.height, window.width, window.height),
+      safeArea: native.safeArea,
       isPad: Platform.OS === "ios" && Platform.isPad
     });
     return next;
