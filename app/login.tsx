@@ -511,7 +511,7 @@ export default function LoginScreen() {
             width: bookPane ?? "100%",
             justifyContent: "center",
             overflow: "hidden",
-            padding: duo.tableTop ? spacing.lg : spacing.xxxl
+            padding: duo.tableTop || duo.book ? spacing.lg : spacing.xxxl
           }}
         >
           <Animated.View entering={FadeIn.duration(600)} style={{ gap: duo.tableTop ? spacing.md : spacing.xl, maxWidth: bookPane ? bookPane - 32 : 720, alignSelf: "center", width: "100%" }}>
@@ -523,8 +523,8 @@ export default function LoginScreen() {
                   style={{
                     ...broadcast.hero,
                     color: isLight ? "#102016" : "#FFFFFF",
-                    fontSize: duo.tableTop ? 32 : 50,
-                    lineHeight: duo.tableTop ? 36 : 52,
+                    fontSize: duo.tableTop ? 32 : duo.book ? 34 : 50,
+                    lineHeight: duo.tableTop ? 36 : duo.book ? 38 : 52,
                     textShadowColor: isLight ? "rgba(255,255,255,0.6)" : "rgba(2,5,3,0.85)",
                     textShadowOffset: { width: 0, height: 2 },
                     textShadowRadius: 14
@@ -536,7 +536,7 @@ export default function LoginScreen() {
                   {t("auth.desktopBody")}
                 </Text>
               </View>
-              {duo.tableTop ? null : <LiveBallStage label="APP" size={duo.book ? 88 : 120} />}
+              {duo.tableTop || duo.book ? null : <LiveBallStage label="APP" size={120} />}
             </View>
 
             {duo.tableTop ? null : <LandingFeatureCards />}
