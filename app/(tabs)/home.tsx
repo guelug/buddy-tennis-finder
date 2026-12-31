@@ -175,10 +175,10 @@ export default function HomeScreen() {
               {coachAds.slice(0, wideHome ? 4 : 2).map((ad) => <CoachCard key={ad.id} ad={ad} compact />)}
             </AdaptiveGrid>
             ) : (
-              <Card style={{ alignItems: "center", gap: spacing.sm }}>
+              <Card style={{ alignItems: duo.book ? "flex-start" : "center", alignSelf: duo.book ? "flex-start" : "stretch", gap: spacing.sm, maxWidth: duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.xl - 8) : undefined, width: duo.book ? "100%" : undefined }}>
                 <Icon name="users" size={30} color={colors.neon as string} />
-                <Text style={{ ...typography.subheadline, color: colors.textPrimary, textAlign: "center" }}>{t("coaches.empty.title")}</Text>
-                <Text style={{ ...typography.footnote, color: colors.textSecondary, textAlign: "center" }}>{t("coaches.empty.body")}</Text>
+                <Text style={{ ...typography.subheadline, color: colors.textPrimary, textAlign: duo.book ? "left" : "center" }}>{t("coaches.empty.title")}</Text>
+                <Text style={{ ...typography.footnote, color: colors.textSecondary, textAlign: duo.book ? "left" : "center" }}>{t("coaches.empty.body")}</Text>
               </Card>
             )}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -244,8 +244,17 @@ export default function HomeScreen() {
         </AdaptiveGrid>
 
         <Card pad={wideHome ? "xl" : "lg"} style={wideHome ? { backgroundColor: isLight ? "rgba(255,255,255,.94)" : "rgba(10,19,13,.86)", borderColor: isLight ? colors.border : `${colors.neon}33` } : undefined}>
-          <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("home.community.title")}</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: wideHome ? spacing.lg : spacing.sm }}><CommunityStat icon="users" value={0} label={t("home.stats.members")} desktop={wideHome} /><CommunityStat icon="calendar-clock" value={proposals.filter((item) => item.status === "accepted").length} label={t("tabs.matches")} desktop={wideHome} /><CommunityStat icon="trophy" value={0} label={t("home.stats.tournaments")} desktop={wideHome} /><CommunityStat icon="building" value={clubs.length} label={t("home.stats.clubs")} desktop={wideHome} /></View>
+          <Text style={{ ...typography.headline, color: colors.textPrimary, maxWidth: duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.xl - 8) : undefined }}>{t("home.community.title")}</Text>
+          {duo.twoColumn ? (
+            <AdaptiveGrid compactGap={spacing.sm}>
+              <CommunityStat icon="users" value={0} label={t("home.stats.members")} desktop={wideHome} />
+              <CommunityStat icon="calendar-clock" value={proposals.filter((item) => item.status === "accepted").length} label={t("tabs.matches")} desktop={wideHome} />
+              <CommunityStat icon="trophy" value={0} label={t("home.stats.tournaments")} desktop={wideHome} />
+              <CommunityStat icon="building" value={clubs.length} label={t("home.stats.clubs")} desktop={wideHome} />
+            </AdaptiveGrid>
+          ) : (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}><CommunityStat icon="users" value={0} label={t("home.stats.members")} desktop={wideHome} /><CommunityStat icon="calendar-clock" value={proposals.filter((item) => item.status === "accepted").length} label={t("tabs.matches")} desktop={wideHome} /><CommunityStat icon="trophy" value={0} label={t("home.stats.tournaments")} desktop={wideHome} /><CommunityStat icon="building" value={clubs.length} label={t("home.stats.clubs")} desktop={wideHome} /></View>
+          )}
         </Card>
       </ScreenShell>
       </SafeAreaView>
@@ -256,10 +265,12 @@ export default function HomeScreen() {
 function HomeHeader({ player, intro, isDesktop, isLight }: { player: Player | null; intro: string; isDesktop: boolean; isLight: boolean }) {
   const { t } = useI18n();
   const { buddy } = useMatchBuddy();
+  const duo = useDuoLayout();
   const greeting = t(greetingKeyForCurrentTime());
+  const bookPane = duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.xl - 8) : undefined;
   if (!isDesktop) {
     return (
-      <View style={{ gap: spacing.md, paddingTop: spacing.sm }}>
+      <View style={{ gap: duo.tableTop ? spacing.sm : spacing.md, paddingTop: spacing.sm }}>
         <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
           <BrandLockup size="md" light={isLight} />
           <Pressable accessibilityLabel={`Hablar con ${buddy.name}`} onPress={() => router.push("/assistant" as never)} style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
@@ -270,8 +281,8 @@ function HomeHeader({ player, intro, isDesktop, isLight }: { player: Player | nu
             <MatchBuddyAvatar size={52} />
           </Pressable>
         </View>
-        <Animated.View entering={FadeInUp.springify().damping(20)} style={{ gap: spacing.xs }}>
-          <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 27 }}>{greeting}, <Text style={{ color: colors.neon }}>{player?.name?.split(" ")[0] ?? t("home.playerFallback")}</Text></Text>
+        <Animated.View entering={FadeInUp.springify().damping(20)} style={{ gap: spacing.xs, maxWidth: bookPane, width: bookPane ? "100%" : undefined }}>
+          <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: duo.tableTop ? 24 : 27 }}>{greeting}, <Text style={{ color: colors.neon }}>{player?.name?.split(" ")[0] ?? t("home.playerFallback")}</Text></Text>
           <Text style={{ ...typography.body, color: colors.textSecondary }}>{intro}</Text>
         </Animated.View>
       </View>
@@ -357,10 +368,10 @@ function NextMatchCard({ proposal, club, player, desktop = false, hideCta = fals
         <View
           style={{
             backgroundColor: isLight ? "rgba(255,255,255,.62)" : "rgba(4,10,6,.70)",
-            gap: spacing.md,
-            minHeight: tableTopCard ? 148 : tallCard ? 360 : 210,
+            gap: tableTopCard ? spacing.sm : spacing.md,
+            minHeight: tableTopCard ? 112 : tallCard ? 360 : 210,
             justifyContent: "flex-end",
-            padding: tableTopCard ? spacing.md : tallCard ? spacing.xxl : spacing.lg
+            padding: tableTopCard ? spacing.sm : tallCard ? spacing.xxl : spacing.lg
           }}
         >
           <Text style={{ ...broadcast.jersey, color: colors.neon, fontWeight: "900", letterSpacing: 2 }}>
@@ -370,8 +381,8 @@ function NextMatchCard({ proposal, club, player, desktop = false, hideCta = fals
             style={{
               ...(tallCard ? broadcast.hero : typography.title),
               color: isLight ? colors.textPrimary : "#fff",
-              fontSize: tableTopCard ? 24 : tallCard ? 42 : 28,
-              lineHeight: tableTopCard ? 28 : tallCard ? 44 : 32
+              fontSize: tableTopCard ? 22 : tallCard ? 42 : 28,
+              lineHeight: tableTopCard ? 26 : tallCard ? 44 : 32
             }}
           >
             {t("home.nextMatch.emptyTitle")}
@@ -483,10 +494,12 @@ function InviteFriendsCard({ playerName, desktop }: { playerName?: string; deskt
 }
 
 function SectionTitle({ title, subtitle, trailing }: { title: string; subtitle: string; trailing?: string }) {
+  const duo = useDuoLayout();
+  const bookPane = duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.xl - 8) : undefined;
   return (
-    <View style={{ gap: 4, marginTop: spacing.md, zIndex: 0 }}>
+    <View style={{ gap: 4, marginTop: spacing.md, maxWidth: bookPane, width: bookPane ? "100%" : undefined, zIndex: 0 }}>
       <View style={{ alignItems: "flex-start", flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, justifyContent: "space-between" }}>
-        <Text numberOfLines={2} style={{ ...typography.headline, color: colors.textPrimary, flexGrow: 1, flexShrink: 1, minWidth: "55%" }}>
+        <Text numberOfLines={2} style={{ ...typography.headline, color: colors.textPrimary, flexGrow: 1, flexShrink: 1, minWidth: bookPane ? 0 : "55%" }}>
           {title}
         </Text>
         {trailing ? (

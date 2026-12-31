@@ -27,19 +27,20 @@ export default function InviteScreen() {
   const selected = FORMATS.find((item) => item.id === format) ?? FORMATS[0];
   // Table-top keeps the banner above the fold. Title and format chips end
   // near y=324, so the preview height is the remaining space above the hinge.
-  const previewCap = duo.tableTop && duo.fold ? Math.max(96, duo.fold.y - 348) : height * 0.46;
+  const previewCap = duo.tableTop && duo.fold ? Math.max(72, duo.fold.y - 380) : height * 0.46;
   const previewWidth = Math.min(width - spacing.base * 2, selected.ratio < 1 ? previewCap * selected.ratio : Math.min(440, previewCap));
   const previewHeight = Math.min(previewWidth / selected.ratio, previewCap);
   const name = user?.displayName?.split(" ")[0] || t("invite.fallbackName");
+  const bookPane = duo.book && duo.fold ? Math.max(240, duo.fold.x - spacing.xl - 8) : undefined;
   return (
     <LiveBackground overlay={0.48}>
       <ScreenShell>
-        <View style={{ gap: 4, paddingTop: spacing.lg }}>
+        <View style={{ gap: 4, maxWidth: bookPane, paddingTop: spacing.lg, width: bookPane ? "100%" : undefined }}>
           <Text style={{ ...typography.caption, color: colors.neon, fontWeight: "900", letterSpacing: 1.4 }}>{t("invite.kicker")}</Text>
           <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 32 }}>{t("invite.title")}</Text>
           <Text style={{ ...typography.body, color: colors.textSecondary }}>{t("invite.body")}</Text>
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, maxWidth: bookPane, width: bookPane ? "100%" : undefined }}>
           {FORMATS.map((item) => (
             <Pressable
               key={item.id}

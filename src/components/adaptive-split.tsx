@@ -90,7 +90,7 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
       <View ref={hostRef} onLayout={measureTableTop} style={{ width: "100%" }}>
         {tableLead > 0 ? <View style={{ height: tableLead }} /> : null}
         <View style={{ minHeight: tableUpperMin || undefined, width: "100%" }}>
-          <View ref={primaryRef} onLayout={measureTableTop} style={{ gap: spacing.lg, width: "100%" }}>
+          <View ref={primaryRef} onLayout={measureTableTop} style={{ gap: spacing.lg, justifyContent: "flex-start", width: "100%" }}>
             {primary}
           </View>
         </View>
