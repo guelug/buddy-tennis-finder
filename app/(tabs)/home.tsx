@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Image, ImageBackground, Platform, Pressable, Text, View } from "react-native";
+import { Image, ImageBackground, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
@@ -324,6 +324,8 @@ function PulseMetric({ value, label }: { value: string | number; label: string }
 function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?: MatchProposal; club?: Club; player: Player | null; desktop?: boolean }) {
   const { isLight } = useThemeMode();
   const { t, lang } = useI18n();
+  const { height } = useWindowDimensions();
+  const tallCard = desktop && height >= 760;
   const heroBg = isLight ? courtImageLight : courtImageDark;
   if (!proposal || !club) {
     return (
@@ -336,9 +338,9 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
           style={{
             backgroundColor: isLight ? "rgba(255,255,255,.62)" : "rgba(4,10,6,.70)",
             gap: spacing.md,
-            minHeight: desktop ? 360 : 210,
+            minHeight: tallCard ? 360 : 210,
             justifyContent: "flex-end",
-            padding: desktop ? spacing.xxl : spacing.lg
+            padding: tallCard ? spacing.xxl : spacing.lg
           }}
         >
           <Text style={{ ...broadcast.jersey, color: colors.neon, fontWeight: "900", letterSpacing: 2 }}>
@@ -346,10 +348,10 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
           </Text>
           <Text
             style={{
-              ...(desktop ? broadcast.hero : typography.title),
+              ...(tallCard ? broadcast.hero : typography.title),
               color: isLight ? colors.textPrimary : "#fff",
-              fontSize: desktop ? 42 : 28,
-              lineHeight: desktop ? 44 : 32
+              fontSize: tallCard ? 42 : 28,
+              lineHeight: tallCard ? 44 : 32
             }}
           >
             {t("home.nextMatch.emptyTitle")}
@@ -363,7 +365,7 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
           >
             {t("home.nextMatch.emptySubtitle")}
           </Text>
-          <View style={{ maxWidth: desktop ? 260 : undefined }}>
+          <View style={{ maxWidth: tallCard ? 260 : undefined }}>
             <PrimaryButton
               label={t("home.nextMatch.cta")}
               icon={

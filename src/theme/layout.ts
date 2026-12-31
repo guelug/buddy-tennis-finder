@@ -78,9 +78,11 @@ export function useTabBarScrollPadding(extra = 0) {
   const insets = useSafeAreaInsets();
   const { isWide } = useBreakpoint();
   const duo = useDuoLayout();
+  const { height } = useWindowDimensions();
   if (isWide && !duo.twoColumn) return Math.max(32, extra);
   const bottomPad = Math.max(mobileTabBar.minBottomPad, insets.bottom);
-  return bottomPad + mobileTabBar.pillHeight + mobileTabBar.contentClearance + extra;
+  const shortCanvas = duo.twoColumn && height < 760 ? 28 : 0;
+  return bottomPad + mobileTabBar.pillHeight + mobileTabBar.contentClearance + shortCanvas + extra;
 }
 
 /**

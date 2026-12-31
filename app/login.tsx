@@ -494,7 +494,7 @@ export default function LoginScreen() {
   // -------------------------------------------------------------------------
   if (splitLogin) {
     return (
-      <View style={{ flex: 1, flexDirection: duo.tableTop ? "column" : "row", backgroundColor: pageBackground, minHeight: viewportHeight, overflow: "hidden" }}>
+      <View style={{ flex: 1, flexDirection: duo.tableTop ? "column" : "row", gap: duo.book ? Math.max(duo.foldGap, 16) : duo.tableTop ? Math.max(duo.foldGap, 16) : 0, backgroundColor: pageBackground, minHeight: viewportHeight, overflow: "hidden" }}>
         <LiveBackground
           source={bgLoginLive}
           lightSource={bgLoginLiveLight}

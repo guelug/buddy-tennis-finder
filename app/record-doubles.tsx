@@ -10,6 +10,7 @@ import { LiveBackground } from "@/components/live-visuals";
 import { LoadingView } from "@/components/loading-view";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 import { recordDoublesMatch } from "@/lib/app-api";
 import { getClubs, getPlayersForArea, getPlayer, getDoublesRankingResults } from "@/lib/firestore";
@@ -151,6 +152,9 @@ export default function RecordDoublesScreen() {
           <Text style={{ ...typography.headline, color: colors.textPrimary }}>{t("doubles.title")}</Text>
           <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.subtitle")}</Text>
 
+        <AdaptiveSplit
+          primary={(
+            <>
           <Card style={{ gap: spacing.sm }}>
             <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.partner")}</Text>
             {suggestedPartner && suggestedPartner === partnerId ? (
@@ -171,7 +175,10 @@ export default function RecordDoublesScreen() {
               onToggle={toggleRival}
             />
           </Card>
-
+            </>
+          )}
+          secondary={(
+            <>
           <Card style={{ gap: spacing.sm }}>
             <Text style={{ ...typography.subheadline, color: colors.textPrimary }}>{t("doubles.when")}</Text>
             <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("doubles.date")}</Text>
@@ -249,6 +256,9 @@ export default function RecordDoublesScreen() {
           <Text style={{ ...typography.footnote, color: colors.textTertiary, textAlign: "center" }}>
             {t("doubles.disclaimer")}
           </Text>
+            </>
+          )}
+        />
         </Animated.View>
       </ScreenShell>
     </LiveBackground>

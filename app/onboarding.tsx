@@ -33,6 +33,7 @@ import { getClubs, getPlayer, savePlayerProfile } from "@/lib/firestore";
 import { openInWaze } from "@/lib/waze";
 import { colors, contentWidth, spacing, statusBarTopInset, typography, radii, shadows, useThemeMode } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { AccountRole, Club, Gender, MatchFormat, PlayerProfileInput, PlayerSkills, SkillLevel } from "@/types";
 import { CITIES_BY_COUNTRY, CITIES_BY_REGION, REGIONS_BY_COUNTRY, selectableCountries, Country } from "@/data/seed";
 import { SUPPORTED_LANGUAGES, useI18n } from "@/lib/i18n";
@@ -406,6 +407,8 @@ export default function OnboardingScreen() {
         <BrandBadge />
         <StepProgress current={step} total={QUESTIONS.length} />
 
+        <AdaptiveSplit
+          primary={(
         <Animated.View key={`header-${step}`} entering={FadeIn.duration(240)}>
           <View style={{ gap: spacing.sm, paddingHorizontal: spacing.base, marginTop: spacing.sm }}>
             <Text style={{ ...typography.caption, color: colors.court, textTransform: "uppercase", letterSpacing: 1.4, fontWeight: "800" }}>
@@ -415,7 +418,8 @@ export default function OnboardingScreen() {
             <Text style={{ ...typography.body, color: colors.textSecondary }}>{t(question.subtitleKey)}</Text>
           </View>
         </Animated.View>
-
+          )}
+          secondary={(
         <Animated.View key={`body-${step}`} entering={FadeInRight.springify().damping(22).stiffness(180)} exiting={FadeOutLeft.duration(150)}>
           <QuestionCard
             question={question.key}
@@ -458,6 +462,8 @@ export default function OnboardingScreen() {
             touched={touched}
           />
         </Animated.View>
+          )}
+        />
 
         {saveMessage ? (
           <Text style={{ ...typography.footnote, color: saving ? colors.court : colors.textSecondary, textAlign: "center" }}>

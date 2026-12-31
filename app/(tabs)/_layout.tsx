@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Redirect, Tabs, usePathname } from "expo-router";
-import { Alert, Keyboard, Platform, Pressable, Text, View, type ViewStyle } from "react-native";
+import { Alert, Keyboard, Platform, Pressable, Text, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
@@ -201,6 +201,7 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const duo = useDuoLayout();
+  const { width: windowWidth } = useWindowDimensions();
   const inactive = isLight ? colors.textTertiary : inactiveColor;
   const bottomPadding = Math.max(mobileTabBar.minBottomPad, insets.bottom);
   const foldGap = duo.book ? Math.max(duo.foldGap, 28) : 0;
@@ -257,16 +258,18 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
       <TabBarGlassSurface isLight={isLight}>
         <View style={{ alignItems: "center", flexDirection: "row", height: "100%", paddingHorizontal: spacing.xs }}>
           {NAV_ITEMS.slice(0, 2).map((item) => <MobileTabItem key={item.name} item={item} state={state} navigation={navigation} inactive={inactive} label={item.name === "index" && coachOnly ? t("nav.coachAd") : t(item.labelKey)} />)}
-          <View pointerEvents="none" style={{ width: duo.book ? foldGap : mobileTabBar.ballSize + 12 }} />
+          <View pointerEvents="none" style={{ width: duo.book ? 56 + foldGap : mobileTabBar.ballSize + 12 }} />
           {NAV_ITEMS.slice(2).map((item) => <MobileTabItem key={item.name} item={item} state={state} navigation={navigation} inactive={inactive} label={t(item.labelKey)} />)}
         </View>
       </TabBarGlassSurface>
 
       <CenterBallButton
-        bottomOffset={bottomPadding + Math.max(0, (mobileTabBar.pillHeight - mobileTabBar.ballSize) / 2 + 6)}
+        bottomOffset={bottomPadding + Math.max(0, (mobileTabBar.pillHeight - (duo.book ? 56 : mobileTabBar.ballSize)) / 2 + 6)}
         focused={state.routes[state.index]?.name === "home"}
         onPress={() => navigation.navigate("home")}
         book={duo.book}
+        foldGap={duo.foldGap}
+        windowWidth={windowWidth}
       />
     </Animated.View>
   );
@@ -336,7 +339,7 @@ function MobileTabItem({ item, state, navigation, inactive, label }: { item: (ty
   );
 }
 
-function CenterBallButton({ focused, onPress, bottomOffset, book = false }: { focused: boolean; onPress: () => void; bottomOffset: number; book?: boolean }) {
+function CenterBallButton({ focused, onPress, bottomOffset, book = false, foldGap = 0, windowWidth = 0 }: { focused: boolean; onPress: () => void; bottomOffset: number; book?: boolean; foldGap?: number; windowWidth?: number }) {
   const pressed = useSharedValue(0);
   const spin = useSharedValue(0);
   const ballMotionStyle = useAnimatedStyle(() => ({
@@ -356,18 +359,20 @@ function CenterBallButton({ focused, onPress, bottomOffset, book = false }: { fo
       onPressOut={() => { pressed.value = withTiming(0, { duration: 130 }); }}
       style={{
         alignItems: "center",
-        alignSelf: book ? "flex-start" : "center",
-        marginLeft: book ? spacing.xl : 0,
+        alignSelf: book ? "auto" : "center",
+        left: book && windowWidth > 0
+          ? Math.max(spacing.base, windowWidth / 2 - Math.max(foldGap, 28) / 2 - 56 - 8)
+          : undefined,
         backgroundColor: colors.surface,
         borderColor: focused ? `${colors.neon}AA` : `${colors.neon}44`,
         borderRadius: 999,
         borderWidth: 1,
-        bottom: bottomOffset,
+        bottom: book ? bottomOffset + 40 : bottomOffset,
         boxShadow: focused ? "0 6px 18px rgba(198,241,53,0.22)" : shadows.floating,
-        height: mobileTabBar.ballSize,
+        height: book ? 56 : mobileTabBar.ballSize,
         justifyContent: "center",
         position: "absolute",
-        width: mobileTabBar.ballSize,
+        width: book ? 56 : mobileTabBar.ballSize,
         zIndex: 51
       }}
     >
@@ -376,15 +381,15 @@ function CenterBallButton({ focused, onPress, bottomOffset, book = false }: { fo
           ballMotionStyle,
           {
             alignItems: "center",
-            borderRadius: (mobileTabBar.ballSize - 6) / 2,
-            height: mobileTabBar.ballSize - 6,
+            borderRadius: ((book ? 56 : mobileTabBar.ballSize) - 6) / 2,
+            height: (book ? 56 : mobileTabBar.ballSize) - 6,
             justifyContent: "center",
             overflow: "hidden",
-            width: mobileTabBar.ballSize - 6
+            width: (book ? 56 : mobileTabBar.ballSize) - 6
           }
         ]}
       >
-        <TennisBall size={mobileTabBar.ballSize + 2} animated={false} />
+        <TennisBall size={(book ? 56 : mobileTabBar.ballSize) + 2} animated={false} />
       </Animated.View>
     </Pressable>
   );

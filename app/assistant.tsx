@@ -142,7 +142,7 @@ export default function AssistantScreen() {
       >
         <View style={{ flex: 1, flexDirection: duo.twoColumn && !duo.tableTop ? "row" : "column" }}>
         {duo.twoColumn ? (
-          <View style={{ gap: spacing.md, padding: spacing.base, width: duo.tableTop ? "100%" : "38%" }}>
+          <View style={{ gap: spacing.md, padding: spacing.base, paddingBottom: duo.tableTop ? Math.max(duo.foldGap, spacing.md) : spacing.base, width: duo.tableTop ? "100%" : "38%" }}>
             <Animated.View entering={FadeInUp} style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.xl, borderWidth: 1, gap: spacing.sm, padding: spacing.lg }}>
               <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
                 <MatchBuddyAvatar size={48} />

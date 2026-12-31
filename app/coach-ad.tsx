@@ -7,6 +7,7 @@ import { LoadingView } from "@/components/loading-view";
 import { PrimaryButton } from "@/components/primary-button";
 import { ScreenShell } from "@/components/screen-shell";
 import { LiveBackground } from "@/components/live-visuals";
+import { AdaptiveSplit } from "@/components/adaptive-split";
 import { COACH_PRODUCTS, createCoachAdDraft, subscribeToMyCoachAds } from "@/lib/community";
 import { coachAdDaysRemaining, coachAdLifecycle } from "@/lib/coach-ad-lifecycle";
 import { useAuth } from "@/lib/firebase-auth";
@@ -191,6 +192,8 @@ export default function CoachAdScreen() {
                 })}
               </View>
             ) : null}
+            <AdaptiveSplit
+              primary={(
             <FormSection title={t("coachAd.sectionOffer")} icon="tennis">
               <Field label={t("coachAd.headline")}><TextInput ref={headlineInput} accessibilityLabel={t("coachAd.headline")} value={headline} onChangeText={setHeadline} placeholder={t("coachAd.headlinePlaceholder")} placeholderTextColor={colors.textTertiary as string} maxLength={90} style={inputStyle()} /></Field>
               <Field label={t("coachAd.bio")}><TextInput value={bio} onChangeText={setBio} placeholder={t("coachAd.bioPlaceholder")} placeholderTextColor={colors.textTertiary as string} multiline maxLength={700} style={[inputStyle(), { minHeight: 130, textAlignVertical: "top" }]} /></Field>
@@ -225,7 +228,9 @@ export default function CoachAdScreen() {
               <Field label={t("coachAd.specialties")}><TextInput value={specialties} onChangeText={setSpecialties} placeholder={t("coachAd.specialtiesPlaceholder")} placeholderTextColor={colors.textTertiary as string} style={inputStyle()} /></Field>
               <Field label={t("coachAd.priceNote")}><TextInput value={priceNote} onChangeText={setPriceNote} placeholder={t("coachAd.priceNotePlaceholder")} placeholderTextColor={colors.textTertiary as string} style={inputStyle()} /></Field>
             </FormSection>
-
+              )}
+              secondary={(
+                <>
             <FormSection title={t("coachAd.sectionContact")} icon="user">
               <Text style={{ ...typography.footnote, color: colors.textSecondary }}>{t("coachAd.contactHint")}</Text>
               <Field label={t("coachAd.phone")}><TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+34…" placeholderTextColor={colors.textTertiary as string} style={inputStyle()} /></Field>
@@ -243,6 +248,9 @@ export default function CoachAdScreen() {
               </View>
             </FormSection>
             <PrimaryButton label={saving ? t("coachAd.saving") : t("coachAd.continue")} disabled={saving} onPress={() => void save()} />
+                </>
+              )}
+            />
           </>
         )}
       </ScreenShell>
