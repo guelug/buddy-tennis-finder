@@ -292,7 +292,7 @@ function SelfVisibilityCard({ player, clubs }: { player: Player | null; clubs: C
           <Avatar name={player.name} photoURL={player.photoURL} size={56} />
           <View style={{ flex: 1, gap: 3 }}>
             <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
-              <Text style={{ ...typography.subheadline, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>
+              <Text style={{ ...typography.subheadline, color: colors.textPrimary, flex: 1 }} numberOfLines={2}>
                 {player.name}
               </Text>
               <View style={{ backgroundColor: colors.courtLight, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 }}>

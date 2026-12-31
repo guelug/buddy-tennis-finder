@@ -201,7 +201,7 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const duo = useDuoLayout();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const inactive = isLight ? colors.textTertiary : inactiveColor;
   const bottomPadding = Math.max(mobileTabBar.minBottomPad, insets.bottom);
   const foldGap = duo.book ? Math.max(duo.foldGap, 28) : 0;
@@ -214,11 +214,15 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
   // abierto, y vuelve al cerrarlo.
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const keyboardAnim = useSharedValue(0);
+  const ignoreKeyboardUntil = useRef(0);
 
   useEffect(() => {
     const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
     const onShow = () => {
+      // Duo rotation can emit a keyboard show with no keyboard on screen.
+      if (Date.now() < ignoreKeyboardUntil.current) return;
+      if (typeof Keyboard.isVisible === "function" && !Keyboard.isVisible()) return;
       setKeyboardOpen(true);
       keyboardAnim.value = withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) });
     };
@@ -233,6 +237,18 @@ function ConceptMobileTabBar({ state, navigation, coachOnly }: { state: any; nav
       hideSub.remove();
     };
   }, [keyboardAnim]);
+
+  // Fold and rotation can swallow the keyboard-hide event and leave the bar translated away.
+  useEffect(() => {
+    ignoreKeyboardUntil.current = Date.now() + 900;
+    setKeyboardOpen(false);
+    keyboardAnim.value = 0;
+    const timer = setTimeout(() => {
+      setKeyboardOpen(false);
+      keyboardAnim.value = 0;
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [keyboardAnim, windowHeight, windowWidth]);
 
   const keyboardHideStyle = useAnimatedStyle(() => ({
     opacity: 1 - keyboardAnim.value,

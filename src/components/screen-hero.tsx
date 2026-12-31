@@ -63,7 +63,7 @@ export function ScreenHero({ hint, stats, bleed = spacing.base, rally = true }: 
             </Text>
           ) : null}
           {stats && stats.length > 0 ? (
-            <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {stats.map((stat, index) => (
                 <Animated.View
                   entering={FadeInUp.delay(120 + index * 60).springify().damping(18)}
@@ -74,8 +74,10 @@ export function ScreenHero({ hint, stats, bleed = spacing.base, rally = true }: 
                     borderCurve: "continuous",
                     borderRadius: radii.md,
                     borderWidth: 1,
-                    flex: 1,
+                    flexGrow: 1,
+                    flexBasis: splitHero ? 120 : 0,
                     gap: 2,
+                    minWidth: 108,
                     paddingHorizontal: spacing.md,
                     paddingVertical: spacing.sm
                   }}
