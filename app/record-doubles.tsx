@@ -290,38 +290,45 @@ function PersonPicker({
   onToggle: (id: string) => void;
 }) {
   const { t } = useI18n();
+  const duo = useDuoLayout();
   if (people.length === 0) {
     return <Text style={{ ...typography.footnote, color: colors.textTertiary }}>{t("doubles.noPeople")}</Text>;
   }
+  const chips = people.map((person) => {
+    const isSelected = selected.includes(person.id);
+    return (
+      <Pressable
+        key={person.id}
+        accessibilityRole="button"
+        accessibilityState={{ selected: isSelected }}
+        onPress={() => onToggle(person.id)}
+        style={{
+          alignItems: "center",
+          backgroundColor: isSelected ? colors.courtLight : colors.surface,
+          borderColor: isSelected ? colors.neon : colors.border,
+          borderRadius: radii.md,
+          borderWidth: 1,
+          gap: 4,
+          minWidth: 84,
+          paddingHorizontal: spacing.sm,
+          paddingVertical: spacing.sm
+        }}
+      >
+        <Avatar name={person.name} size={34} />
+        <Text numberOfLines={1} style={{ ...typography.footnote, color: isSelected ? colors.neon : colors.textPrimary, fontWeight: "700", maxWidth: 78 }}>
+          {person.name}
+        </Text>
+      </Pressable>
+    );
+  });
+  // Horizontal chips can slide a control onto the book hinge. Wrap them
+  // inside the open column so every partner stays on one side of the fold.
+  if (duo.twoColumn) {
+    return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, paddingVertical: 2 }}>{chips}</View>;
+  }
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs, paddingVertical: 2 }}>
-      {people.map((person) => {
-        const isSelected = selected.includes(person.id);
-        return (
-          <Pressable
-            key={person.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isSelected }}
-            onPress={() => onToggle(person.id)}
-            style={{
-              alignItems: "center",
-              backgroundColor: isSelected ? colors.courtLight : colors.surface,
-              borderColor: isSelected ? colors.neon : colors.border,
-              borderRadius: radii.md,
-              borderWidth: 1,
-              gap: 4,
-              minWidth: 84,
-              paddingHorizontal: spacing.sm,
-              paddingVertical: spacing.sm
-            }}
-          >
-            <Avatar name={person.name} size={34} />
-            <Text numberOfLines={1} style={{ ...typography.footnote, color: isSelected ? colors.neon : colors.textPrimary, fontWeight: "700", maxWidth: 78 }}>
-              {person.name}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {chips}
     </ScrollView>
   );
 }
