@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from "react";
+import { Children, useCallback, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { spacing } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
@@ -18,6 +18,26 @@ type AdaptiveSplitProps = {
  */
 export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: AdaptiveSplitProps) {
   const layout = useDuoLayout();
+  const hostRef = useRef<View>(null);
+  const primaryRef = useRef<View>(null);
+  const [tableSpacer, setTableSpacer] = useState(Math.max(layout.foldGap, spacing.md));
+  const [hostWidth, setHostWidth] = useState(0);
+  const splitGap = layout.book ? Math.max(layout.foldGap, spacing.md) : spacing.lg;
+  const columnWidth = hostWidth > 0 ? Math.max(0, (hostWidth - splitGap) / 2) : undefined;
+
+  const measureTableTop = useCallback(() => {
+    if (!layout.tableTop || !layout.fold) {
+      setTableSpacer(Math.max(layout.foldGap, spacing.md));
+      return;
+    }
+    const fold = layout.fold;
+    primaryRef.current?.measureInWindow((_x, y, _w, height) => {
+      const primaryBottom = y + height;
+      const foldBottom = fold.y + fold.height;
+      const clear = Math.max(layout.foldGap, spacing.md, foldBottom - primaryBottom);
+      setTableSpacer(clear);
+    });
+  }, [layout.fold, layout.foldGap, layout.tableTop]);
 
   if (!layout.twoColumn) {
     return (
@@ -30,18 +50,26 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
 
   if (layout.tableTop) {
     return (
-      <View style={{ gap: spacing.lg, width: "100%" }}>
-        <View style={{ gap: spacing.lg, width: "100%" }}>{primary}</View>
-        <View style={{ height: Math.max(layout.foldGap, spacing.md) }} />
+      <View ref={hostRef} onLayout={measureTableTop} style={{ width: "100%" }}>
+        <View ref={primaryRef} onLayout={measureTableTop} style={{ gap: spacing.lg, width: "100%" }}>
+          {primary}
+        </View>
+        <View style={{ height: tableSpacer }} />
         <View style={{ gap: spacing.lg, width: "100%" }}>{secondary}</View>
       </View>
     );
   }
 
   return (
-    <View style={{ alignItems: "stretch", flexDirection: "row", gap: layout.book ? Math.max(layout.foldGap, spacing.md) : spacing.lg, width: "100%" }}>
-      <View style={{ flex: 1, gap: spacing.lg, minWidth: 0 }}>{primary}</View>
-      <View style={{ flex: 1, gap: spacing.lg, minWidth: 0 }}>{secondary}</View>
+    <View
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout.width;
+        setHostWidth((current) => (Math.abs(current - next) < 0.5 ? current : next));
+      }}
+      style={{ alignItems: "stretch", flexDirection: "row", gap: splitGap, width: "100%" }}
+    >
+      <View style={{ flexGrow: 1, flexShrink: 1, gap: spacing.lg, minWidth: 0, width: columnWidth }}>{primary}</View>
+      <View style={{ flexGrow: 1, flexShrink: 1, gap: spacing.lg, minWidth: 0, width: columnWidth }}>{secondary}</View>
     </View>
   );
 }

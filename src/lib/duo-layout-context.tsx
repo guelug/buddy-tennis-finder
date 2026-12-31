@@ -34,17 +34,19 @@ export function DuoLayoutProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const layout = useMemo(() => {
-    const width = native.width > 0 ? native.width : window.width;
-    const height = native.height > 0 ? native.height : window.height;
-    return resolveDuoLayout({
-      width,
-      height,
+    // Prefer React Native window size: the native probe can lag a fold
+    // transition and briefly report the previous display's bounds.
+    const next = resolveDuoLayout({
+      width: window.width,
+      height: window.height,
       horizontalSizeClass: native.horizontalSizeClass,
       verticalSizeClass: native.verticalSizeClass,
       hingeAvailable: native.hingeAvailable,
       divisions: native.divisions,
+      occlusions: native.occlusions,
       isPad: Platform.OS === "ios" && Platform.isPad
     });
+    return next;
   }, [native, window.height, window.width]);
 
   return <DuoLayoutContext.Provider value={layout}>{children}</DuoLayoutContext.Provider>;

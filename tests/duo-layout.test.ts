@@ -49,6 +49,7 @@ test("el pliegue vertical activo produce pose libro y reserva el hueco", () => {
   assert.equal(layout.book, true);
   assert.equal(layout.foldGap, 30);
   assert.equal(layout.foldAxis, "vertical");
+  assert.equal(layout.fold?.x, 431);
 });
 
 test("el pliegue horizontal activo produce table-top", () => {
@@ -63,6 +64,19 @@ test("el pliegue horizontal activo produce table-top", () => {
   assert.equal(layout.pose, "tabletop");
   assert.equal(layout.tableTop, true);
   assert.equal(foldAxisFor({ x: 0, y: 430, width: 1260, height: 30, active: true }), "horizontal");
+  assert.equal(layout.fold?.y, 430);
+});
+
+test("la oclusión de cámara en el borde reserva padding", () => {
+  const layout = resolveDuoLayout({
+    width: 669,
+    height: 951,
+    horizontalSizeClass: "regular",
+    verticalSizeClass: "regular",
+    occlusions: [{ x: 525, y: 0, width: 144, height: 82, active: true }]
+  });
+  assert.equal(layout.occlusionPadding.top, 82);
+  assert.equal(layout.occlusionPadding.right, 144);
 });
 
 test("el inner display en vertical usa dos columnas aunque mida menos de 700 pt", () => {

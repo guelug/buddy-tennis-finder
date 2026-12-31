@@ -1,5 +1,5 @@
 import { PropsWithChildren, useCallback, useState } from "react";
-import { Platform, RefreshControl, ScrollView, View } from "react-native";
+import { Platform, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
 import { colors, contentWidth, spacing, useBreakpoint, useScreenSafePadding, useTabBarScrollPadding } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 
@@ -50,10 +50,20 @@ export function ScreenShell({
 }: ScreenShellProps) {
   const { isWide } = useBreakpoint();
   const duo = useDuoLayout();
+  const { width: windowWidth } = useWindowDimensions();
   const tabPadding = useTabBarScrollPadding(bottomInset);
   const safe = useScreenSafePadding();
   const canvasWide = isWide || duo.twoColumn;
   const safeBottom = canvasWide && !duo.twoColumn ? Math.max(40, bottomInset || 32) : tabPadding;
+  const horizontalPad = canvasWide ? spacing.xl : spacing.base;
+  // Inner-display camera occlusion only. Closed outer display keeps the phone insets.
+  const occlusion = duo.twoColumn ? duo.occlusionPadding : { top: 0, right: 0, bottom: 0, left: 0 };
+  const maxWidth = duo.twoColumn ? contentWidth.wide : contentWidth[width];
+  // A definite width stops percentage-sized children from stretching the scroll canvas.
+  const contentPx = Math.max(
+    0,
+    Math.min(maxWidth, windowWidth - horizontalPad * 2 - occlusion.left - occlusion.right)
+  );
   const [refreshing, setRefreshing] = useState(false);
 
   const handleRefresh = useCallback(async () => {
@@ -96,16 +106,18 @@ export function ScreenShell({
         Platform.OS === "web" ? ({ overscrollBehaviorY: "contain", touchAction: "pan-y" } as object) : null
       ]}
       contentContainerStyle={{
-        paddingHorizontal: canvasWide ? spacing.xl : spacing.base,
-        paddingTop: topSafe ? Math.max(safe.top, spacing.sm) + spacing.sm : 0,
-        paddingBottom: safeBottom,
+        paddingHorizontal: horizontalPad,
+        paddingLeft: horizontalPad + occlusion.left,
+        paddingRight: horizontalPad + occlusion.right,
+        paddingTop: (topSafe ? Math.max(safe.top, spacing.sm) + spacing.sm : 0) + occlusion.top,
+        paddingBottom: safeBottom + occlusion.bottom,
         alignItems: "center"
       }}
     >
       <View
         style={{
-          width: "100%",
-          maxWidth: duo.twoColumn ? contentWidth.wide : contentWidth[width],
+          width: windowWidth > 0 ? contentPx : "100%",
+          maxWidth: "100%",
           gap: spacing.lg
         }}
       >

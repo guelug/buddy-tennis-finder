@@ -344,14 +344,16 @@ function ProfileNative() {
                 label={data.t("profile.edit")}
                 icon={<Icon name="pencil" size={16} color={colors.textOnBrand as string} />}
                 onPress={() => router.push("/onboarding")}
-                style={{ flex: 1 }}
+                fullWidth={false}
+                style={{ flex: 1, minWidth: 0 }}
               />
               <PrimaryButton
                 label={data.t("profile.inviteShort")}
                 variant="outline"
                 icon={<Icon name="send" size={16} color={colors.court as string} />}
                 onPress={() => router.push("/invite" as never)}
-                style={{ flex: 1 }}
+                fullWidth={false}
+                style={{ flex: 1, minWidth: 0 }}
               />
             </View>
 

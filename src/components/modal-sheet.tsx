@@ -130,6 +130,7 @@ export function ModalSheet({ visible, onClose, children, maxWidth = 520 }: Modal
         left: 0,
         padding: wideSheet ? spacing.xl : 0,
         paddingLeft: duo.book ? "50%" : wideSheet ? spacing.xl : 0,
+        paddingTop: duo.tableTop ? "46%" : 0,
         position: "absolute",
         right: 0,
         top: 0,

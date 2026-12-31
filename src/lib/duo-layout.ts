@@ -28,6 +28,8 @@ export type DuoLayout = {
   book: boolean;
   foldGap: number;
   foldAxis: "vertical" | "horizontal" | null;
+  fold: ReservedRegion | null;
+  occlusionPadding: { top: number; right: number; bottom: number; left: number };
   contentMaxWidth: number | undefined;
   hingeAvailable: boolean;
 };
@@ -56,10 +58,12 @@ export function resolveDuoLayout(input: {
   verticalSizeClass?: SizeClassName;
   hingeAvailable?: boolean;
   divisions?: ReservedRegion[];
+  occlusions?: ReservedRegion[];
   isPad?: boolean;
 }): DuoLayout {
   const fold = activeDivision(input.divisions ?? []);
   const axis = foldAxisFor(fold);
+  const occlusion = activeDivision(input.occlusions ?? []);
   const regular =
     input.horizontalSizeClass === "regular" && input.verticalSizeClass === "regular";
   const wideContainer = input.width >= OPEN_MIN_WIDTH && input.height >= OPEN_MIN_HEIGHT;
@@ -77,8 +81,26 @@ export function resolveDuoLayout(input: {
     book,
     foldGap: fold ? (axis === "vertical" ? fold.width : fold.height) : 0,
     foldAxis: twoColumn ? axis : null,
+    fold: twoColumn ? fold : null,
+    occlusionPadding: occlusionPaddingFor(occlusion, input.width, input.height),
     contentMaxWidth: twoColumn ? undefined : 640,
     hingeAvailable: Boolean(input.hingeAvailable)
+  };
+}
+
+function occlusionPaddingFor(
+  region: ReservedRegion | null,
+  width: number,
+  height: number
+): { top: number; right: number; bottom: number; left: number } {
+  if (!region) return { top: 0, right: 0, bottom: 0, left: 0 };
+  const rightGap = width - (region.x + region.width);
+  const bottomGap = height - (region.y + region.height);
+  return {
+    top: region.y <= 8 ? region.y + region.height : 0,
+    right: rightGap <= 8 ? rightGap + region.width : 0,
+    bottom: bottomGap <= 8 ? bottomGap + region.height : 0,
+    left: region.x <= 8 ? region.x + region.width : 0
   };
 }
 
