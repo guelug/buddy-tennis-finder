@@ -8,6 +8,7 @@ import { MedalGrid } from "@/components/medal-grid";
 import { ProgressRings, RingLegend } from "@/components/progress-rings";
 import { ScreenShell } from "@/components/screen-shell";
 import { AdaptiveSplit } from "@/components/adaptive-split";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { WeeklyGoalEditor } from "@/components/weekly-goal-editor";
 import { useAuth } from "@/lib/firebase-auth";
 import { summarizeProgress, nextMilestone } from "@/lib/gamification";
@@ -53,6 +54,7 @@ export default function ProgressScreen() {
   const refresh = async () => {
     await getMatchRooms(playerId, { fresh: true }).then(setRooms).catch(() => {});
   };
+  const duo = useDuoLayout();
 
   if (rooms === null) {
     return (
@@ -63,6 +65,14 @@ export default function ProgressScreen() {
   }
 
   const { stats, week, level, medals } = summary;
+  const goalsPanel = (
+        <Animated.View entering={FadeIn.delay(60).springify()}>
+          <GlassPanel>
+            <PanelTitle icon="sliders" title={t("progress.goals.title")} hint={t("progress.goals.hint")} />
+            <WeeklyGoalEditor goals={goals} onChange={setGoal} onReset={reset} />
+          </GlassPanel>
+        </Animated.View>
+  );
 
   return (
     <LiveBackground overlay={0.52}>
@@ -122,17 +132,12 @@ export default function ProgressScreen() {
           </GlassPanel>
         </Animated.View>
 
-        {/* Tus objetivos */}
-        <Animated.View entering={FadeIn.delay(60).springify()}>
-          <GlassPanel>
-            <PanelTitle icon="sliders" title={t("progress.goals.title")} hint={t("progress.goals.hint")} />
-            <WeeklyGoalEditor goals={goals} onChange={setGoal} onReset={reset} />
-          </GlassPanel>
-        </Animated.View>
+        {duo.tableTop ? null : goalsPanel}
             </>
           )}
           secondary={(
             <>
+        {duo.tableTop ? goalsPanel : null}
         {/* Nivel */}
         <Animated.View entering={FadeIn.delay(90).springify()}>
           <GlassPanel>

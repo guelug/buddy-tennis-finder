@@ -513,13 +513,14 @@ export default function OnboardingScreen() {
           ]}
         >
           <View style={{ alignSelf: "center", gap: spacing.sm, maxWidth: duo.twoColumn ? contentWidth.wide : contentWidth.narrow + 80, width: "100%" }}>
-            <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            <View style={{ flexDirection: "row", gap: duo.book ? Math.max(duo.foldGap, spacing.md) : spacing.sm }}>
+              {duo.book && step === 0 ? <View style={{ flex: 1 }} /> : null}
               {step > 0 ? (
                 <View style={{ flex: 1 }}>
                   <PrimaryButton label={t("onboarding.back")} variant="outline" onPress={goBack} disabled={saving} />
                 </View>
               ) : null}
-              <View style={{ flex: step > 0 ? 1.4 : 1 }}>
+              <View style={{ flex: duo.book ? 1 : step > 0 ? 1.4 : 1 }}>
                 {/* El botón nunca se deshabilita por falta de respuesta: al
                     pulsarlo se marca la pregunta como tocada y aparece la pista
                     que explica qué falta. Deshabilitarlo dejaba al usuario

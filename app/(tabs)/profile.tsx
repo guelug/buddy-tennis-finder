@@ -18,6 +18,7 @@ import { Avatar } from "@/components/avatar";
 import { AdPrivacyRow } from "@/components/ad-privacy-row";
 import { ScreenShell } from "@/components/screen-shell";
 import { AdaptiveSplit } from "@/components/adaptive-split";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { averageReviewSkills, SkillRadar, skillsFromRating } from "@/components/skill-radar";
 import { StarRating } from "@/components/star-rating";
 import { CountUp } from "@/components/count-up";
@@ -305,9 +306,11 @@ function AndroidBetaBanner({ name, userId, email }: { name: string; userId?: str
 
 function ProfileNative() {
   const data = useProfileData();
+  const duo = useDuoLayout();
   if (data.loading || !data.player) return <ProfileLoading />;
 
   const { player, clubs } = data;
+  const avatarSize = duo.tableTop ? 64 : 92;
 
   return (
     <LiveBackground overlay={0.52}>
@@ -319,7 +322,7 @@ function ProfileNative() {
         <Animated.View entering={FadeInUp.springify().damping(20)}>
           <GlassPanel>
             <View style={{ alignItems: "center", gap: spacing.sm }}>
-              <NeonAvatar name={player.name} photoURL={player.photoURL} size={92} />
+              <NeonAvatar name={player.name} photoURL={player.photoURL} size={avatarSize} />
               <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.xs }}>
                 <Text style={{ ...typography.title, color: colors.textPrimary, fontSize: 24 }}>{player.name}</Text>
                 {player.verified ? <Icon name="check-badge" size={18} color={colors.hardCourt as string} /> : null}

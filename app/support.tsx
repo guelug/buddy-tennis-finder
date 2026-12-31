@@ -10,24 +10,26 @@ export default function SupportScreen() {
   const { t } = useI18n();
   return (
     <ScreenShell bottomInset={32}>
-      <Card pad="lg">
-        <Text selectable style={{ ...typography.title, color: colors.textPrimary, fontSize: 28 }}>{t("support.title")}</Text>
-        <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("support.owner")}</Text>
-        <Text selectable style={{ ...typography.body, color: colors.textPrimary }}>support@puchica.uk</Text>
-        <PrimaryButton label={t("support.contact")} onPress={() => Linking.openURL("mailto:support@puchica.uk?subject=MatchPoint%20Tennis%20Support")} />
-      </Card>
       <AdaptiveSplit
         primary={(
-          <Card>
-            <Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("support.matches.title")}</Text>
-            <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("support.matches.body")}</Text>
+          <Card pad="lg">
+            <Text selectable style={{ ...typography.title, color: colors.textPrimary, fontSize: 28 }}>{t("support.title")}</Text>
+            <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("support.owner")}</Text>
+            <Text selectable style={{ ...typography.body, color: colors.textPrimary }}>support@puchica.uk</Text>
+            <PrimaryButton label={t("support.contact")} onPress={() => Linking.openURL("mailto:support@puchica.uk?subject=MatchPoint%20Tennis%20Support")} />
           </Card>
         )}
         secondary={(
-          <Card>
-            <Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("support.account.title")}</Text>
-            <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("support.account.body")}</Text>
-          </Card>
+          <>
+            <Card>
+              <Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("support.matches.title")}</Text>
+              <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("support.matches.body")}</Text>
+            </Card>
+            <Card>
+              <Text selectable style={{ ...typography.headline, color: colors.textPrimary }}>{t("support.account.title")}</Text>
+              <Text selectable style={{ ...typography.body, color: colors.textSecondary }}>{t("support.account.body")}</Text>
+            </Card>
+          </>
         )}
       />
     </ScreenShell>

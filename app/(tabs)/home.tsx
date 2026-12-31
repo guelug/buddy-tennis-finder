@@ -340,7 +340,7 @@ function NextMatchCard({ proposal, club, player, desktop = false }: { proposal?:
           style={{
             backgroundColor: isLight ? "rgba(255,255,255,.62)" : "rgba(4,10,6,.70)",
             gap: spacing.md,
-            minHeight: tableTopCard ? 168 : tallCard ? 360 : 210,
+            minHeight: tableTopCard ? 148 : tallCard ? 360 : 210,
             justifyContent: "flex-end",
             padding: tableTopCard ? spacing.md : tallCard ? spacing.xxl : spacing.lg
           }}

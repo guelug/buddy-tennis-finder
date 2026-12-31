@@ -109,6 +109,40 @@ export function evenColumnCount(twoColumn: boolean, preferred = 2): number {
   return preferred % 2 === 0 ? preferred : preferred + 1;
 }
 
+/**
+ * Keep a table-top block on one side of the fold when it fits.
+ * Tall scrolling blocks stay put so the upper half does not open empty.
+ */
+export function tableTopPrimaryPlacement(
+  naturalY: number,
+  height: number,
+  fold: ReservedRegion
+): { lead: number; spacer: number } {
+  const foldTop = fold.y;
+  const foldBottom = fold.y + fold.height;
+  const minGap = Math.max(fold.height, 12);
+  if (naturalY < foldTop && naturalY + height > foldTop) {
+    const roomAbove = foldTop - naturalY;
+    if (height <= roomAbove) {
+      return {
+        lead: 0,
+        spacer: Math.max(minGap, foldBottom - (naturalY + height))
+      };
+    }
+    const roomBelow = Math.max(0, foldTop * 2 - foldBottom);
+    if (height <= roomBelow) {
+      return {
+        lead: Math.max(0, foldBottom - naturalY),
+        spacer: minGap
+      };
+    }
+  }
+  return {
+    lead: 0,
+    spacer: Math.max(minGap, foldBottom - (naturalY + height))
+  };
+}
+
 /** Place the book gap on the fold, even when the host is inset from the window. */
 export function bookColumnMetrics(
   hostX: number,

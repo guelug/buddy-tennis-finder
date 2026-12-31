@@ -118,7 +118,7 @@ function DiscoverNative() {
   }
 
   const duo = useDuoLayout();
-  const discoverBody = (
+  const discoverSearch = (
     <>
         <SearchCandidatesCta
           loading={state.searching}
@@ -127,7 +127,10 @@ function DiscoverNative() {
         />
 
         <CandidateNameSearch value={state.nameQuery} onChange={state.setNameQuery} />
-
+    </>
+  );
+  const discoverRest = (
+    <>
         {state.loadError ? <DiscoverLoadError message={state.loadError} onRetry={state.searchCandidates} /> : null}
 
         <TopPlayersPreview
@@ -202,6 +205,12 @@ function DiscoverNative() {
         {duo.twoColumn ? null : <CandidateResults state={state} />}
     </>
   );
+  const discoverBody = (
+    <>
+      {discoverSearch}
+      {discoverRest}
+    </>
+  );
 
   return (
     <LiveBackground source={bgRivalRadar} lightSource={bgRivalRadarLight} overlay={0.4}>
@@ -219,8 +228,13 @@ function DiscoverNative() {
 
         {duo.twoColumn ? (
           <AdaptiveSplit
-            primary={discoverBody}
-            secondary={<CandidateResults state={state} />}
+            primary={duo.tableTop ? discoverSearch : discoverBody}
+            secondary={duo.tableTop ? (
+              <>
+                {discoverRest}
+                <CandidateResults state={state} />
+              </>
+            ) : <CandidateResults state={state} />}
             stackSecondary={false}
           />
         ) : discoverBody}

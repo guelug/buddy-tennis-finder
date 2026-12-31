@@ -37,6 +37,7 @@ export default function AssistantScreen() {
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const duo = useDuoLayout();
+  const tableTopPane = duo.tableTop && duo.fold ? Math.max(180, duo.fold.y - (insets.top + 52)) : undefined;
   const scrollRef = useRef<ScrollView>(null);
   const [context, setContext] = useState<AssistantContext | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -142,7 +143,7 @@ export default function AssistantScreen() {
       >
         <View style={{ flex: 1, flexDirection: duo.twoColumn && !duo.tableTop ? "row" : "column" }}>
         {duo.twoColumn ? (
-          <View style={{ gap: spacing.md, padding: spacing.base, paddingBottom: duo.tableTop ? Math.max(duo.foldGap, spacing.md) : spacing.base, width: duo.tableTop ? "100%" : duo.book && duo.fold ? duo.fold.x : "38%" }}>
+          <View style={{ gap: spacing.md, height: tableTopPane, padding: spacing.base, paddingBottom: duo.tableTop ? Math.max(duo.foldGap, spacing.md) : spacing.base, width: duo.tableTop ? "100%" : duo.book && duo.fold ? duo.fold.x : "38%" }}>
             <Animated.View entering={FadeInUp} style={{ backgroundColor: colors.courtLight, borderColor: `${colors.neon}55`, borderRadius: radii.xl, borderWidth: 1, gap: spacing.sm, padding: spacing.lg }}>
               <View style={{ alignItems: "center", flexDirection: "row", gap: spacing.sm }}>
                 <MatchBuddyAvatar size={48} />

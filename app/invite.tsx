@@ -8,6 +8,7 @@ import { LiveBackground } from "@/components/live-visuals";
 import { useAuth } from "@/lib/firebase-auth";
 import { useI18n } from "@/lib/i18n";
 import { shareAppInvite, shareCommunityBanner, type CommunityShareFormat } from "@/lib/share";
+import { useDuoLayout } from "@/lib/duo-layout-context";
 import { colors, radii, spacing, typography } from "@/theme";
 
 const FORMATS: Array<{ id: CommunityShareFormat; label: string; ratio: number; source: number }> = [
@@ -21,9 +22,11 @@ export default function InviteScreen() {
   const { user } = useAuth();
   const { t } = useI18n();
   const { width, height } = useWindowDimensions();
+  const duo = useDuoLayout();
   const [format, setFormat] = useState<CommunityShareFormat>("story");
   const selected = FORMATS.find((item) => item.id === format) ?? FORMATS[0];
-  const previewWidth = Math.min(width - spacing.base * 2, selected.ratio < 1 ? (height * 0.46) * selected.ratio : 440);
+  const previewCap = duo.tableTop && duo.fold ? Math.max(160, duo.fold.y - 220) : height * 0.46;
+  const previewWidth = Math.min(width - spacing.base * 2, selected.ratio < 1 ? previewCap * selected.ratio : 440);
   const previewHeight = previewWidth / selected.ratio;
   const name = user?.displayName?.split(" ")[0] || t("invite.fallbackName");
   return (

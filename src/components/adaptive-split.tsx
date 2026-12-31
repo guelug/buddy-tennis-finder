@@ -1,8 +1,8 @@
-import { Children, useCallback, useRef, useState, type ReactNode } from "react";
+import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { spacing } from "@/theme";
 import { useDuoLayout } from "@/lib/duo-layout-context";
-import { bookColumnMetrics, evenColumnCount } from "@/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount, tableTopPrimaryPlacement } from "@/lib/duo-layout";
 
 type AdaptiveSplitProps = {
   primary: ReactNode;
@@ -52,34 +52,19 @@ export function AdaptiveSplit({ primary, secondary, stackSecondary = true }: Ada
     const fold = layout.fold;
     primaryRef.current?.measureInWindow((_x, y, _w, height) => {
       const naturalY = y - tableLeadRef.current;
-      const primaryBottom = naturalY + height;
-      const foldTop = fold.y;
-      const foldBottom = fold.y + fold.height;
-      // Keep compact primary panes on one side of the fold. Tall scrolling
-      // blocks stay put so table-top does not open on an empty upper half.
-      if (naturalY < foldTop && primaryBottom > foldTop) {
-        const roomAbove = foldTop - naturalY;
-        if (height <= roomAbove) {
-          tableLeadRef.current = 0;
-          setTableLead(0);
-          setTableSpacer(Math.max(layout.foldGap, spacing.md, foldBottom - (y + height)));
-          return;
-        }
-        const roomBelow = Math.max(0, foldTop * 2 - foldBottom);
-        if (height <= roomBelow) {
-          const lead = Math.max(0, foldBottom - naturalY);
-          tableLeadRef.current = lead;
-          setTableLead(lead);
-          setTableSpacer(Math.max(layout.foldGap, spacing.md));
-          return;
-        }
-      }
-      tableLeadRef.current = 0;
-      setTableLead(0);
-      const clear = Math.max(layout.foldGap, spacing.md, foldBottom - (y + height));
-      setTableSpacer(clear);
+      const placed = tableTopPrimaryPlacement(naturalY, height, fold);
+      tableLeadRef.current = placed.lead;
+      setTableLead(placed.lead);
+      setTableSpacer(Math.max(layout.foldGap, spacing.md, placed.spacer));
     });
   }, [layout.fold, layout.foldGap, layout.tableTop]);
+
+  // Fold regions can arrive after the first layout pass. Remeasure so a
+  // control that landed on the hinge is moved without waiting for a resize.
+  useEffect(() => {
+    measureHost();
+    measureTableTop();
+  }, [measureHost, measureTableTop, layout.book, layout.fold, layout.tableTop, layout.twoColumn]);
 
   if (!layout.twoColumn) {
     return (
@@ -161,6 +146,10 @@ export function AdaptiveGrid({ children, compactGap }: AdaptiveGridProps) {
       );
     });
   }, []);
+
+  useEffect(() => {
+    measureHost();
+  }, [measureHost, layout.book, layout.fold]);
 
   if (columns === 1) {
     return (

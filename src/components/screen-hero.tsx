@@ -2,6 +2,7 @@ import * as React from "react";
 import { ImageBackground, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
 import { CourtRally } from "@/components/court-rally";
+import { bookColumnMetrics } from "@/lib/duo-layout";
 import { useDuoLayout } from "@/lib/duo-layout-context";
 import { colors, radii, spacing, typography, shadows, useThemeMode } from "@/theme";
 
@@ -32,6 +33,22 @@ export function ScreenHero({ hint, stats, bleed = spacing.base, rally = true }: 
   const secondary = isLight ? "rgba(16,32,22,.84)" : "rgba(255,255,255,.76)";
   const splitHero = duo.twoColumn && !duo.tableTop;
   const heroGap = duo.book ? Math.max(duo.foldGap, spacing.md) : spacing.lg;
+  const hostRef = React.useRef<View>(null);
+  const [hostFrame, setHostFrame] = React.useState({ x: 0, width: 0 });
+  const measureHost = React.useCallback(() => {
+    hostRef.current?.measureInWindow((x, _y, width) => {
+      setHostFrame((current) =>
+        Math.abs(current.x - x) < 0.5 && Math.abs(current.width - width) < 0.5 ? current : { x, width }
+      );
+    });
+  }, []);
+  React.useEffect(() => {
+    measureHost();
+  }, [measureHost, duo.book, duo.fold]);
+  const bookMetrics =
+    duo.book && duo.fold && hostFrame.width > 0
+      ? bookColumnMetrics(hostFrame.x, hostFrame.width, duo.fold)
+      : null;
   return (
     <Animated.View
       entering={FadeInUp.springify().damping(20)}
@@ -54,9 +71,13 @@ export function ScreenHero({ hint, stats, bleed = spacing.base, rally = true }: 
         style={{ paddingBottom: spacing.lg, paddingHorizontal: bleed, paddingTop: spacing.lg }}
       >
       <View pointerEvents="none" style={{ backgroundColor: isLight ? "rgba(244,247,241,.34)" : "rgba(2,7,4,.08)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }} />
-      <View style={{ alignItems: "center", flexDirection: "row", gap: splitHero ? heroGap : spacing.md, minHeight: 146 }}>
+      <View
+        ref={hostRef}
+        onLayout={measureHost}
+        style={{ alignItems: "center", flexDirection: "row", gap: bookMetrics ? 0 : splitHero ? heroGap : spacing.md, minHeight: duo.tableTop ? 112 : 146 }}
+      >
         {/* Columna de contenido */}
-        <View style={{ flex: 1, gap: spacing.md, minWidth: 0, maxWidth: splitHero ? "50%" : undefined }}>
+        <View style={{ flex: bookMetrics ? 0 : 1, gap: spacing.md, minWidth: 0, maxWidth: splitHero && !bookMetrics ? "50%" : undefined, width: bookMetrics ? bookMetrics.leftWidth : undefined }}>
           {hint ? (
             <Text style={{ ...typography.body, color: secondary, fontSize: 15, lineHeight: 20, maxWidth: 270 }}>
               {hint}
@@ -102,10 +123,11 @@ export function ScreenHero({ hint, stats, bleed = spacing.base, rally = true }: 
         </View>
 
         {/* Peloteo en vivo: devuelve la acción y explica visualmente el producto. */}
+        {bookMetrics ? <View style={{ width: bookMetrics.gap }} /> : null}
         {rally ? (
-          <Animated.View entering={FadeIn.delay(180).duration(400)} style={{ alignItems: "center", flex: splitHero ? 1 : undefined, justifyContent: "center", minWidth: 100 }}>
+          <Animated.View entering={FadeIn.delay(180).duration(400)} style={{ alignItems: "center", flex: bookMetrics ? 0 : splitHero ? 1 : undefined, justifyContent: "center", minWidth: 100, width: bookMetrics ? bookMetrics.rightWidth : undefined }}>
             <View style={{ backgroundColor: isLight ? "rgba(255,255,255,.50)" : "rgba(2,8,5,.44)", borderColor: `${colors.neon}33`, borderRadius: radii.lg, borderWidth: 1, overflow: "hidden" }}>
-              <CourtRally size={96} duration={3000} />
+              <CourtRally size={duo.tableTop ? 72 : 96} duration={3000} />
             </View>
           </Animated.View>
         ) : null}

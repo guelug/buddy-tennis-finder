@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout } from "../src/lib/duo-layout";
+import { bookColumnMetrics, evenColumnCount, foldAxisFor, resolveDuoLayout, tableTopPrimaryPlacement } from "../src/lib/duo-layout";
 
 test("el iPhone cerrado conserva el layout compacto aunque el contenedor sea ancho", () => {
   const layout = resolveDuoLayout({
@@ -134,4 +134,18 @@ test("las columnas libro reservan el pliegue aunque el host esté inset", () => 
   assert.equal(metrics.leftWidth, 431.5);
   assert.equal(metrics.gap, 40);
   assert.equal(metrics.rightWidth, 431.5);
+});
+
+test("table-top mueve un bloque compacto fuera del pliegue", () => {
+  const fold = { x: 0, y: 455.5, width: 669, height: 40, active: true };
+  const fitsAbove = tableTopPrimaryPlacement(280, 160, fold);
+  assert.equal(fitsAbove.lead, 0);
+  assert.ok(fitsAbove.spacer >= 40);
+
+  const pushedBelow = tableTopPrimaryPlacement(320, 180, fold);
+  assert.equal(pushedBelow.lead, 175.5);
+  assert.equal(pushedBelow.spacer, 40);
+
+  const tall = tableTopPrimaryPlacement(200, 500, fold);
+  assert.equal(tall.lead, 0);
 });
